@@ -470,7 +470,7 @@ export default function Matches({
               Want more picks in Today?
             </p>
             <p className="text-sm text-ink/85">
-              Plus shows up to 7 picks at a time, and Pro shows up to 10.
+              Plus offers up to 7 picks per day, and Pro offers up to 10.
             </p>
           </div>
           <Link

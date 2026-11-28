@@ -99,7 +99,7 @@ If `q1`–`q5` are `null` on `profiles` (or the user clicks **Retake Quiz**), `Q
 
 ### D. Matching Engine, Privacy Shield & Daily Picks
 
-`POST /api/matches` loads the account’s effective plan and allocates picks when the user opens or refreshes Matches. Daily picks reset at midnight in Asia/Kolkata. The active daily batch can refill after matches are passed, blocked, or closed, subject to eligible candidates. Earlier matches and conversations remain accessible when allowed by the match state.
+`POST /api/matches` loads the account’s effective plan and allocates picks when the user opens or refreshes Matches. Daily picks reset at midnight in Asia/Kolkata. Each profile assigned to Today uses one daily slot, including profiles later liked, saved, passed, messaged, blocked, or closed. Earlier matches and conversations remain accessible when allowed by the match state.
 
 The server filters for mutual preferences, location, relationship goals, bidirectional blocks, suspended accounts, and Privacy Shield settings. The compatibility score is based on differences across the five quiz answers, with a penalty for a one-step relationship-goal difference. Match reasons are returned for Plus and Pro. Free users see a locked preview.
 
@@ -178,7 +178,7 @@ Profile settings support editing personal details and preferences, updating phot
 
 2. **Set up Supabase:**
    - Create a project at [supabase.com](https://supabase.com).
-   - Run `supabase/schema.sql`, `supabase/policies.sql`, `supabase/migrations_features.sql`, `supabase/migrations_profile_settings.sql`, `supabase/migrations_improvements.sql`, `supabase/migrations_pass_unmatch.sql`, `supabase/migrations_calls.sql`, `supabase/migrations_calls_realtime.sql`, `supabase/migrations_plans.sql`, `supabase/migrations_payments.sql`, `supabase/migrations_review_fixes.sql`, `supabase/migrations_daily_picks.sql`, `supabase/migrations_call_presence.sql`, `supabase/migrations_moderation.sql`, and `supabase/migrations_message_report_permissions.sql` in **SQL Editor**, in that order.
+   - Run `supabase/schema.sql`, `supabase/policies.sql`, `supabase/migrations_features.sql`, `supabase/migrations_profile_settings.sql`, `supabase/migrations_improvements.sql`, `supabase/migrations_pass_unmatch.sql`, `supabase/migrations_calls.sql`, `supabase/migrations_calls_realtime.sql`, `supabase/migrations_plans.sql`, `supabase/migrations_payments.sql`, `supabase/migrations_review_fixes.sql`, `supabase/migrations_daily_picks.sql`, `supabase/migrations_call_presence.sql`, `supabase/migrations_moderation.sql`, `supabase/migrations_message_report_permissions.sql`, and `supabase/migrations_fixed_daily_cap.sql` in **SQL Editor**, in that order.
 
 3. **Configure environment variables:**
    Copy `.env.example` to `.env.local`:
