@@ -18,14 +18,14 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}));
     const reportedId =
-      typeof body.reportedId === "string" ? body.reportedId.trim() : "";
-    const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+      typeof body?.reportedId === "string" ? body.reportedId.trim() : "";
+    const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
     const matchId =
-      typeof body.matchId === "string" ? body.matchId.trim() : "";
+      typeof body?.matchId === "string" ? body.matchId.trim() : "";
 
-    if (!reportedId || !reason) {
+    if (!matchId || !reportedId || !reason) {
       return NextResponse.json(
-        { error: "Missing reportedId or reason." },
+        { error: "Missing matchId, reportedId or reason." },
         { status: 400 }
       );
     }
@@ -43,11 +43,27 @@ export async function POST(request: Request) {
       );
     }
 
+    const { data: match, error: matchError } = await supabaseAdmin
+      .from("matches")
+      .select("user_a, user_b")
+      .eq("id", matchId)
+      .maybeSingle();
+
+    if (matchError && matchError.code !== "22P02") {
+      return NextResponse.json({ error: "Could not verify match." }, { status: 500 });
+    }
+
+    const partnerId = match?.user_a === user.id ? match.user_b
+      : match?.user_b === user.id ? match.user_a : null;
+    if (!partnerId || partnerId === user.id || reportedId !== partnerId) {
+      return NextResponse.json({ error: "Invalid match or report target." }, { status: 403 });
+    }
+
     const { error: blockErr } = await supabaseAdmin
       .from("reports_blocks")
       .insert({
         reporter_id: user.id,
-        reported_id: reportedId,
+        reported_id: partnerId,
         reason,
       });
 
@@ -55,9 +71,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: blockErr.message }, { status: 500 });
     }
 
-    if (matchId) {
-      await endActiveMatchCalls(supabaseAdmin, matchId);
-    }
+    await endActiveMatchCalls(supabaseAdmin, matchId);
 
     return NextResponse.json({ ok: true });
   } catch (err) {

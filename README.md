@@ -178,7 +178,7 @@ Profile settings support editing personal details and preferences, updating phot
 
 2. **Set up Supabase:**
    - Create a project at [supabase.com](https://supabase.com).
-   - Run `supabase/schema.sql`, `supabase/policies.sql`, `supabase/migrations_features.sql`, `supabase/migrations_profile_settings.sql`, `supabase/migrations_improvements.sql`, `supabase/migrations_pass_unmatch.sql`, `supabase/migrations_calls.sql`, `supabase/migrations_calls_realtime.sql`, `supabase/migrations_plans.sql`, `supabase/migrations_payments.sql`, `supabase/migrations_review_fixes.sql`, `supabase/migrations_daily_picks.sql`, `supabase/migrations_call_presence.sql`, and `supabase/migrations_moderation.sql` in **SQL Editor**, in that order.
+   - Run `supabase/schema.sql`, `supabase/policies.sql`, `supabase/migrations_features.sql`, `supabase/migrations_profile_settings.sql`, `supabase/migrations_improvements.sql`, `supabase/migrations_pass_unmatch.sql`, `supabase/migrations_calls.sql`, `supabase/migrations_calls_realtime.sql`, `supabase/migrations_plans.sql`, `supabase/migrations_payments.sql`, `supabase/migrations_review_fixes.sql`, `supabase/migrations_daily_picks.sql`, `supabase/migrations_call_presence.sql`, `supabase/migrations_moderation.sql`, and `supabase/migrations_message_report_permissions.sql` in **SQL Editor**, in that order.
 
 3. **Configure environment variables:**
    Copy `.env.example` to `.env.local`:
@@ -236,7 +236,7 @@ Shared password for all seeded accounts: `elitmus2026`
 
 ### Founder moderation
 
-Apply `supabase/migrations_moderation.sql` after the other migrations. Set the server-only `MAITHRI_FOUNDER_USER_ID` environment variable to your verified founder account UUID from Supabase Authentication. Use `.env.local` for local development or set the variable in the Vercel project’s **Production** environment and redeploy. Sign in with the verified founder account to open `/admin` automatically.
+Apply the migrations in the setup order above. Set the server-only `MAITHRI_FOUNDER_USER_ID` environment variable to your verified founder account UUID from Supabase Authentication. Use `.env.local` for local development or set the variable in the Vercel project’s **Production** environment and redeploy. Sign in with the verified founder account to open `/admin` automatically.
 
 To verify moderation, submit a report between test accounts, review it as founder, and confirm the decision appears in the audit history and any account notice appears for the reported test account.
 
