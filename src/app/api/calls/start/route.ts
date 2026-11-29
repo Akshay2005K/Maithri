@@ -1,6 +1,5 @@
-import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
+import { readRequestAuth } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUnblurStatus } from "@/lib/unblur";
 import { eitherAccountSuspended } from "@/lib/moderationServer";
 import { canStartCall, getRequiredPlanForCall } from "@/lib/entitlements";
@@ -22,14 +21,10 @@ const MAX_CALL_STARTS_PER_HOUR = 10;
 
 export async function POST(request: Request) {
   try {
-    const token = getBearerToken(request);
-
-    if (!token) {
-      return NextResponse.json(
-        { error: "Missing authorization token." },
-        { status: 401 }
-      );
-    }
+    const credentials = readRequestAuth(request, {
+      verifiedEmail: { message: "Verify your email before starting a call." },
+    });
+    if (!credentials.ok) return credentials.response;
 
     const body = await request.json().catch(() => ({}));
     const matchId = typeof body.matchId === "string" ? body.matchId.trim() : "";
@@ -45,22 +40,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabaseAdmin = getSupabaseAdmin();
-    const user = await getVerifiedUser(supabaseAdmin, token);
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Invalid or expired session." },
-        { status: 401 }
-      );
-    }
-
-    if (!user.email_confirmed_at) {
-      return NextResponse.json(
-        { error: "Verify your email before starting a call." },
-        { status: 403 }
-      );
-    }
+    const auth = await credentials.verify();
+    if (!auth.ok) return auth.response;
+    const { user, supabaseAdmin } = auth;
 
     const { data: matchRow, error: matchErr } = await supabaseAdmin
       .from("matches")

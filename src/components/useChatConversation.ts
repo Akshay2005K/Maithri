@@ -31,6 +31,25 @@ export interface DatePlanRow {
   created_at: string;
 }
 
+export function compareChatEvents(
+  left: { id: string; created_at: string },
+  right: { id: string; created_at: string }
+): number {
+  const milliseconds = Date.parse(left.created_at) - Date.parse(right.created_at);
+  if (milliseconds) return milliseconds;
+
+  // Postgres timestamps can differ below the millisecond precision of Date.parse.
+  const subMilliseconds = (value: string) =>
+    Number((value.match(/\.\d{3}(\d{1,3})/)?.[1] ?? "").padEnd(3, "0"));
+  return subMilliseconds(left.created_at) - subMilliseconds(right.created_at)
+    || left.id.localeCompare(right.id);
+}
+
+export function insertChatMessage(messages: MessageRow[], message: MessageRow): MessageRow[] {
+  if (messages.some(({ id }) => id === message.id)) return messages;
+  return [...messages, message].sort(compareChatEvents);
+}
+
 export default function useChatConversation(
   matchId: string,
   userId: string,
@@ -57,7 +76,8 @@ export default function useChatConversation(
         .from("messages")
         .select("*")
         .eq("match_id", matchId)
-        .order("created_at", { ascending: true }),
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true }),
       supabase
         .from("date_plans")
         .select("*")
@@ -128,9 +148,7 @@ export default function useChatConversation(
         },
         (payload) => {
           const incoming = payload.new as MessageRow;
-          setMessages((prev) =>
-            prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]
-          );
+          setMessages((prev) => insertChatMessage(prev, incoming));
           if (incoming.sender_id !== userId && !incoming.read_at) {
             supabase
               .from("messages")

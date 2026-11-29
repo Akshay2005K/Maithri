@@ -1,8 +1,7 @@
-import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
+import { readRequestAuth } from "@/lib/requestAuth";
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { eitherAccountSuspended } from "@/lib/moderationServer";
 import {
   createLiveKitToken,
@@ -85,14 +84,10 @@ export async function handleCallRespondAction(
   forcedAction?: "accept" | "decline" | "end"
 ): Promise<NextResponse> {
   try {
-    const token = getBearerToken(request);
-
-    if (!token) {
-      return NextResponse.json(
-        { error: "Missing authorization token." },
-        { status: 401 }
-      );
-    }
+    const credentials = readRequestAuth(request, {
+      verifiedEmail: { message: "Verify your email first." },
+    });
+    if (!credentials.ok) return credentials.response;
 
     const body = await request.json().catch(() => ({}));
     const callId = typeof body.callId === "string" ? body.callId.trim() : "";
@@ -107,22 +102,9 @@ export async function handleCallRespondAction(
       );
     }
 
-    const supabaseAdmin = getSupabaseAdmin();
-    const user = await getVerifiedUser(supabaseAdmin, token);
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Invalid or expired session." },
-        { status: 401 }
-      );
-    }
-
-    if (!user.email_confirmed_at) {
-      return NextResponse.json(
-        { error: "Verify your email first." },
-        { status: 403 }
-      );
-    }
+    const auth = await credentials.verify();
+    if (!auth.ok) return auth.response;
+    const { user, supabaseAdmin } = auth;
 
     const { data: callRow, error: callErr } = await supabaseAdmin
       .from("calls")

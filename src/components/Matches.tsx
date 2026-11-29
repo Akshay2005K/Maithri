@@ -128,7 +128,8 @@ export default function Matches({
             .from("messages")
             .select("match_id, sender_id, content, created_at")
             .in("match_id", allMatchIds)
-            .order("created_at", { ascending: true });
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true });
 
           for (const id of allMatchIds) {
             const matchMsgs = (msgRows ?? []).filter((m) => m.match_id === id);
@@ -192,7 +193,8 @@ export default function Matches({
         .from("messages")
         .select("match_id, sender_id, content, created_at")
         .eq("match_id", matchId)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true });
 
       if (msgRows && msgRows.length > 0) {
         const latest = msgRows[msgRows.length - 1];

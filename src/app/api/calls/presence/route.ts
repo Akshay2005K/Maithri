@@ -1,8 +1,7 @@
-import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
+import { readRequestAuth } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { canRingCall, expireRingingCall, extractFirstName } from "@/lib/callsServer";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { getModerationStatus } from "@/lib/moderationServer";
 import { withServerTiming } from "@/lib/serverTiming";
 
@@ -14,20 +13,23 @@ export async function POST(request: Request) {
 
 async function refreshPresence(request: Request, mark: (stage: string) => void) {
   try {
-    const token = getBearerToken(request);
-    if (!token) return NextResponse.json({ error: "Sign in again." }, { status: 401 });
+    const verifiedEmail = { message: "Sign in with a verified email.", status: 401 };
+    const credentials = readRequestAuth(request, {
+      missingToken: () => NextResponse.json({ error: "Sign in again." }, { status: 401 }),
+      invalidSession: () => NextResponse.json({ error: verifiedEmail.message }, { status: verifiedEmail.status }),
+      verifiedEmail,
+    });
+    if (!credentials.ok) return credentials.response;
 
     const { sessionId, leaving, selectedCallId } = await request.json().catch(() => ({}));
     if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId)) {
       return NextResponse.json({ error: "Invalid session ID." }, { status: 400 });
     }
 
-    const admin = getSupabaseAdmin();
-    const user = await getVerifiedUser(admin, token);
+    const auth = await credentials.verify();
     mark("auth");
-    if (!user?.email_confirmed_at) {
-      return NextResponse.json({ error: "Sign in with a verified email." }, { status: 401 });
-    }
+    if (!auth.ok) return auth.response;
+    const { user, supabaseAdmin: admin, token } = auth;
 
     const suspended = (await getModerationStatus(admin, user.id))?.suspended;
     mark("moderation");

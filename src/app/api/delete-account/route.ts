@@ -1,6 +1,5 @@
-import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
+import { readRequestAuth } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { removeAllProfileMedia } from "@/lib/profileMediaServer";
 
 // Server-only API route to permanently delete the authenticated user.
@@ -9,26 +8,12 @@ import { removeAllProfileMedia } from "@/lib/profileMediaServer";
 // ON DELETE CASCADE on profiles -> matches -> messages -> reports_blocks cleans up all user rows.
 export async function POST(request: Request) {
   try {
-    const token = getBearerToken(request);
+    const credentials = readRequestAuth(request);
+    if (!credentials.ok) return credentials.response;
 
-    if (!token) {
-      return NextResponse.json(
-        { error: "Missing authorization token." },
-        { status: 401 }
-      );
-    }
-
-    const supabaseAdmin = getSupabaseAdmin();
-
-    // Verify the caller's JWT on the server instead of trusting any client-sent user ID
-    const user = await getVerifiedUser(supabaseAdmin, token);
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Invalid or expired session." },
-        { status: 401 }
-      );
-    }
+    const auth = await credentials.verify();
+    if (!auth.ok) return auth.response;
+    const { user, supabaseAdmin } = auth;
 
     await removeAllProfileMedia(supabaseAdmin, user.id);
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(

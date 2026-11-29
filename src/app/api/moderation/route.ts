@@ -1,6 +1,5 @@
-import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
+import { readRequestAuth } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { getModerationStatus } from "@/lib/moderationServer";
 import { deleteLiveKitRoom } from "@/lib/livekitServer";
 
@@ -9,11 +8,15 @@ const ACTIONS = ["review", "dismiss", "warn", "suspend", "restore"];
 
 async function authenticate(request: Request) {
   const founder = process.env.MAITHRI_FOUNDER_USER_ID?.trim();
-  const token = getBearerToken(request);
-  if (!founder || !token) return null;
-  const admin = getSupabaseAdmin();
-  const user = await getVerifiedUser(admin, token);
-  return user?.email_confirmed_at && user.id === founder ? { admin, user } : null;
+  if (!founder) return null;
+  const credentials = readRequestAuth(request, {
+    verifiedEmail: { message: "Founder access is required." },
+  });
+  if (!credentials.ok) return null;
+  const auth = await credentials.verify();
+  return auth.ok && auth.user.id === founder
+    ? { admin: auth.supabaseAdmin, user: auth.user }
+    : null;
 }
 
 function reply(body: unknown, status = 200) {

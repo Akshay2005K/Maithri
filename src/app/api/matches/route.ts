@@ -1,6 +1,5 @@
-import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
+import { readRequestAuth } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { getOrCreateTodaysMatchesForUser } from "@/lib/matching";
 import type { Profile } from "@/lib/supabase";
 import { getModerationStatus } from "@/lib/moderationServer";
@@ -14,32 +13,15 @@ export async function POST(request: Request) {
 
 async function getMatches(request: Request, mark: (stage: string) => void) {
   try {
-    const token = getBearerToken(request);
+    const credentials = readRequestAuth(request, {
+      verifiedEmail: { message: "Verify your email before viewing matches." },
+    });
+    if (!credentials.ok) return credentials.response;
 
-    if (!token) {
-      return NextResponse.json(
-        { error: "Missing authorization token." },
-        { status: 401 }
-      );
-    }
-
-    const supabaseAdmin = getSupabaseAdmin();
-    const user = await getVerifiedUser(supabaseAdmin, token);
+    const auth = await credentials.verify();
     mark("auth");
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Invalid or expired session." },
-        { status: 401 }
-      );
-    }
-
-    if (!user.email_confirmed_at) {
-      return NextResponse.json(
-        { error: "Verify your email before viewing matches." },
-        { status: 403 }
-      );
-    }
+    if (!auth.ok) return auth.response;
+    const { user, supabaseAdmin } = auth;
 
     const [moderation, { data: myProfile, error: profileErr }] = await Promise.all([
       getModerationStatus(supabaseAdmin, user.id),
