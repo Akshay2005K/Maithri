@@ -63,6 +63,7 @@ def run(browser):
     expect(recipient.get_by_role("heading", name="Today's curated picks")).to_be_visible()
     caller.get_by_role("button", name=re.compile(r"^Inbox")).click()
     card = caller.locator("article").filter(has_text=recipient_name)
+    expect(card, f"Expected the seeded conversation with {recipient_name} in Inbox").to_be_visible()
     card.get_by_role("button", name="Open chat", exact=True).click()
     draft = caller.get_by_placeholder("Write at least four words...")
     draft.fill("Hello there friend")
@@ -98,8 +99,9 @@ def run(browser):
     # The unload request returns 204, and Chrome may detach the page before
     # reporting its response. Either way, its last heartbeat expires after 35s.
     recipient.goto("about:blank")
+    caller.wait_for_timeout(40000)
     with caller.expect_response(presence, timeout=20000):
-        caller.wait_for_timeout(40000)
+        caller.bring_to_front()
     with caller.expect_response(lambda r: r.url.endswith("/api/calls/start")) as attempt:
         voice.click()
     assert attempt.value.status == 409

@@ -1069,31 +1069,45 @@ async function runSeed() {
     const idB = idByEmail[emailB];
     if (!idA || !idB) return;
 
-    const { data: existing } = await supabaseAdmin
+    const { data: existing, error: lookupError } = await supabaseAdmin
       .from("matches")
       .select("id")
       .or(
         `and(user_a.eq.${idA},user_b.eq.${idB}),and(user_a.eq.${idB},user_b.eq.${idA})`
       )
       .maybeSingle();
+    if (lookupError) throw lookupError;
 
-    if (existing) return;
+    let matchId = existing?.id;
+    if (matchId) {
+      const { count, error } = await supabaseAdmin.from("messages")
+        .select("id", { count: "exact", head: true })
+        .eq("match_id", matchId);
+      if (error) throw error;
+      if (count) return;
+    } else {
+      const { data: inserted, error } = await supabaseAdmin
+        .from("matches")
+        .insert({ user_a: idA, user_b: idB, compatibility_score: score })
+        .select("id")
+        .single();
+      if (error) throw error;
+      matchId = inserted.id;
+    }
 
-    const { data: inserted, error: err } = await supabaseAdmin
-      .from("matches")
-      .insert({ user_a: idA, user_b: idB, compatibility_score: score })
-      .select("id")
-      .single();
-    if (err) throw err;
-
-    await supabaseAdmin.from("messages").insert(
-      msgs.map((m) => ({
-        match_id: inserted.id,
+    const firstRecipient = msgs[0].fromA ? emailB : emailA;
+    const promptKey = SEED_USERS.find((user) => user.email === firstRecipient)?.prompts[0]?.key;
+    const { error: messageError } = await supabaseAdmin.from("messages").insert(
+      msgs.map((m, index) => ({
+        match_id: matchId,
         sender_id: m.fromA ? idA : idB,
         content: m.content,
-        reply_to_prompt_key: null,
+        reply_to_prompt_key: index === 0 ? promptKey ?? null : null,
       }))
     );
+    if (messageError) {
+      throw new Error(`Could not seed Level 3 messages for ${emailA} and ${emailB}: ${messageError.message}`);
+    }
     console.log(`Seeded Level 3 match between ${emailA} and ${emailB}.`);
   }
 
