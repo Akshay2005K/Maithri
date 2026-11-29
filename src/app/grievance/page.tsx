@@ -33,7 +33,7 @@ export default function GrievancePage() {
 
           <section className="space-y-2 rounded-lg border border-dusk/20 bg-dusk/5 p-5 text-sm leading-relaxed text-ink">
             <p>
-              <strong>Grievance officer (prototype placeholder):</strong> Akshay
+              <strong>Grievance officer (placeholder):</strong> Akshay
               Kumar K
             </p>
             <p>

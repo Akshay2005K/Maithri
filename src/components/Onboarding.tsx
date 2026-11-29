@@ -256,8 +256,7 @@ export default function Onboarding({
         <div className="border-b border-dusk/15 pb-4">
           <h1 className="text-2xl font-bold text-dusk">Create your profile</h1>
           <p className="mt-1.5 inline-block rounded border border-marigold bg-marigold/20 px-2.5 py-1 text-xs font-medium text-ink">
-            Simulated eLitmus verification (prototype — designed to plug into
-            eLitmus data)
+            Simulated eLitmus verification
           </p>
         </div>
 
@@ -470,8 +469,7 @@ export default function Onboarding({
                 })}
               </div>
               <p className="mt-3 text-xs leading-relaxed text-ink/75">
-                Pick the avatar that fits you. Photo uploads aren&apos;t part of
-                this prototype.
+                Pick the avatar that fits you. You can upload a photo later from your profile.
               </p>
             </fieldset>
           </div>
@@ -485,7 +483,7 @@ export default function Onboarding({
             </h2>
             <p className="mt-0.5 text-xs text-ink/75">
               City, batch, role, company domain, and college are self-declared
-              in this prototype (simulated eLitmus verification).
+              on Maithri (simulated eLitmus verification).
             </p>
           </div>
 

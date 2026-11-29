@@ -188,7 +188,7 @@ export default function SettingsPage() {
                 {
                   href: "/terms",
                   label: "Terms of use",
-                  detail: "Eligibility, community standards, and prototype rules",
+                  detail: "Eligibility, community standards, and app rules",
                 },
                 {
                   href: "/grievance",

@@ -28,8 +28,8 @@ export default function TermsPage() {
           </div>
 
           <p className="rounded border border-marigold bg-marigold/20 p-3.5 text-xs leading-relaxed text-ink">
-            Prototype notice: These terms are written in plain language for this
-            assignment prototype. A production launch requires formal legal
+            These terms are written in plain language for this
+            assignment. A production launch requires formal legal
             review.
           </p>
 
@@ -50,9 +50,7 @@ export default function TermsPage() {
               Simulated features disclosure
             </h2>
             <p className="font-serif text-sm leading-relaxed text-ink/90">
-              All eLitmus batch and verification badges are simulated for this
-              prototype (&ldquo;Simulated eLitmus verification
-              (prototype)&rdquo;) and company domains are self-declared.
+              All eLitmus batch and verification badges are simulated and company domains are self-declared.
             </p>
           </section>
 

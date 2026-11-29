@@ -525,7 +525,7 @@ export default function ProfileSettings({
             Signed in as <strong>{profile.full_name}</strong> ({userEmail})
           </p>
           <p className="mt-0.5 text-xs text-ink/75">
-            Simulated eLitmus verification (prototype)
+            Simulated eLitmus verification
           </p>
         </div>
         <button
@@ -834,7 +834,7 @@ export default function ProfileSettings({
             </h2>
             <p className="mt-0.5 text-xs text-ink/75">
               City, batch, role, company domain, and college are self-declared
-              in this prototype (simulated eLitmus verification).
+              on Maithri (simulated eLitmus verification).
             </p>
           </div>
 

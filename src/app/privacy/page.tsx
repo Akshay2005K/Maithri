@@ -28,7 +28,7 @@ export default function PrivacyPage() {
           </div>
 
           <p className="rounded border border-marigold bg-marigold/20 p-3.5 text-xs leading-relaxed text-ink">
-            Prototype notice: Maithri is a prototype and does
+            This privacy notice does
             not constitute formal legal advice. A real launch requires
             professional legal review.
           </p>
@@ -60,7 +60,7 @@ export default function PrivacyPage() {
                 <strong>Self-declared work, plan, and Privacy Shield fields:</strong>{" "}
                 batch year, role title, self-declared company domain, college
                 name, your two Privacy Shield toggles, and your current
-                prototype plan tier (<code>profiles.plan</code>: Free, Plus, or
+                plan tier (<code>profiles.plan</code>: Free, Plus, or
                 Pro).
               </li>
               <li>
@@ -103,8 +103,7 @@ export default function PrivacyPage() {
               meetup plans, handle reports and process sandbox upgrades.
               Your consent is opt-in and stored with an explicit
               timestamp (<code>dpdp_consent_at</code>). We do not sell your data
-              or connect to any live eLitmus candidate database in this
-              prototype.
+              or connect to any live eLitmus candidate database.
             </p>
           </section>
 

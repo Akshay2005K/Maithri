@@ -6,7 +6,7 @@ create table profiles (
   looking_for text not null,
   city text not null,
   role_title text,
-  company_domain text,            -- self-declared (prototype)
+  company_domain text,            -- self-declared
   college_name text,
   batch int check (batch between 2020 and 2024),
   hide_same_company boolean default true,

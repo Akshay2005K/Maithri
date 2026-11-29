@@ -8,7 +8,7 @@ Open the [live Maithri site](https://maithri-app.vercel.app/) while signed out a
 
 ---
 
-## 1. Product Thesis & Honest Prototype Framing
+## 1. Product Thesis & Scope and Disclosures
 
 ### Problems Targeted
 1. **Swipe fatigue & choice overload** → No swipe deck. Users receive up to **5, 7, or 10 curated daily picks** depending on their plan.
@@ -17,7 +17,7 @@ Open the [live Maithri site](https://maithri-app.vercel.app/) while signed out a
 4. **Trust, privacy & safety concerns** → **18+ hard age gate**, **DPDP Act 2023 style explicit consent with stored timestamp**, **Report & Block**, **Delete My Account**, and plain-language **Privacy**, **Terms**, and **Grievance Contact** pages.
 
 ### Simulated vs. Real (Honest Disclosures)
-- **Simulated eLitmus verification:** This prototype does **not** connect to eLitmus's private candidate database. Batch/verification badges are simulated and explicitly labeled `"Simulated eLitmus verification (prototype)"` in the UI, designed to plug into eLitmus data later. Company domains are self-declared.
+- **Simulated eLitmus verification:** Maithri does **not** connect to eLitmus's private candidate database. Batch/verification badges are simulated and explicitly labeled `"Simulated eLitmus verification"` in the UI, designed to plug into eLitmus data later. Company domains are self-declared.
 - **Sandbox-only payments:** The `/upgrade` page offers **Free** (₹0/month), **Plus** (₹199/month), and **Pro** (₹349/month) tiers powered by **Cashfree Sandbox** (`"Test mode: no real money is charged."`). Payment routes refuse to run unless `CASHFREE_ENV=sandbox` and `CASHFREE_APP_ID` starts with `TEST`.
 - **Profile media:** Members can choose an illustrated avatar or upload a photo. Uploaded photos have separate blur variants, and match responses serve the variant for the conversation’s current reveal level. Voice intros are optional.
 
@@ -162,7 +162,7 @@ Profile settings support editing personal details and preferences, updating phot
 
 ---
 
-## 5. Known Prototype Limitations (Stated Honestly)
+## 5. Known Limitations
 
 1. **Stored `age` column can go stale:** The database retains the integer `age` column (`check (age >= 18)`), which is computed from `birth_date` whenever a user saves their profile. While the UI dynamically derives displayed age from `birth_date`, the stored `age` integer in Postgres is not automatically incremented on a user's birthday until their profile is next saved.
 2. **Self-declared workplace, college, and batch:** Company domains, college names, role titles, and eLitmus batches are self-declared; no live eLitmus candidate database API or corporate email verification is integrated.

@@ -605,7 +605,7 @@ export default function Chat({
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   <span className="inline-block rounded border border-marigold bg-marigold/20 px-2 py-0.5 text-xs font-medium text-ink">
-                    Simulated eLitmus verification (prototype)
+                    Simulated eLitmus verification
                   </span>
                   {getRelationshipGoalLabel(partner.relationship_goal) && (
                     <span className="inline-block rounded border border-teal/50 bg-teal/15 px-2 py-0.5 text-xs font-medium text-ink">
