@@ -4,10 +4,15 @@ import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { getOrCreateTodaysMatchesForUser } from "@/lib/matching";
 import type { Profile } from "@/lib/supabase";
 import { getModerationStatus } from "@/lib/moderationServer";
+import { withServerTiming } from "@/lib/serverTiming";
 
 // Server-only route for generating and fetching today's curated matches.
 // Enforces the 3/day cap, Privacy Shield, blocks, and returns only SafePartnerProfile fields.
 export async function POST(request: Request) {
+  return withServerTiming((mark) => getMatches(request, mark));
+}
+
+async function getMatches(request: Request, mark: (stage: string) => void) {
   try {
     const token = getBearerToken(request);
 
@@ -20,6 +25,7 @@ export async function POST(request: Request) {
 
     const supabaseAdmin = getSupabaseAdmin();
     const user = await getVerifiedUser(supabaseAdmin, token);
+    mark("auth");
 
     if (!user) {
       return NextResponse.json(
@@ -35,15 +41,14 @@ export async function POST(request: Request) {
       );
     }
 
-    if ((await getModerationStatus(supabaseAdmin, user.id))?.suspended) {
+    const [moderation, { data: myProfile, error: profileErr }] = await Promise.all([
+      getModerationStatus(supabaseAdmin, user.id),
+      supabaseAdmin.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    ]);
+    mark("viewer");
+    if (moderation?.suspended) {
       return NextResponse.json({ error: "Your account is suspended." }, { status: 403 });
     }
-
-    const { data: myProfile, error: profileErr } = await supabaseAdmin
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
 
     if (profileErr || !myProfile) {
       return NextResponse.json(
@@ -54,7 +59,8 @@ export async function POST(request: Request) {
 
     const result = await getOrCreateTodaysMatchesForUser(
       myProfile as Profile,
-      supabaseAdmin
+      supabaseAdmin,
+      mark
     );
 
     return NextResponse.json(result, {
