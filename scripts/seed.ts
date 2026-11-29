@@ -1124,7 +1124,7 @@ async function runSeed() {
     .update({ unmatched_at: null, unmatched_by: null })
     .not("unmatched_at", "is", null);
   if (revokeErr) {
-    console.warn("Note: could not revoke unmatched_at (ensure migrations_improvements.sql is run):", revokeErr.message);
+    console.warn("Note: could not revoke unmatched_at (ensure the Supabase migrations are applied):", revokeErr.message);
   } else {
     console.log("Revoked any previously unmatched profiles.");
   }

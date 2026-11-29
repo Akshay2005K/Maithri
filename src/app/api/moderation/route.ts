@@ -1,3 +1,4 @@
+import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { getModerationStatus } from "@/lib/moderationServer";
@@ -8,10 +9,10 @@ const ACTIONS = ["review", "dismiss", "warn", "suspend", "restore"];
 
 async function authenticate(request: Request) {
   const founder = process.env.MAITHRI_FOUNDER_USER_ID?.trim();
-  const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+  const token = getBearerToken(request);
   if (!founder || !token) return null;
   const admin = getSupabaseAdmin();
-  const { data: { user } } = await admin.auth.getUser(token);
+  const user = await getVerifiedUser(admin, token);
   return user?.email_confirmed_at && user.id === founder ? { admin, user } : null;
 }
 

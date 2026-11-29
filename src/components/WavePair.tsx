@@ -257,8 +257,7 @@ export default function WavePair({
 
       {(showDisclaimer || breakdown || reasonsLocked) && (
         <p className="text-[11px] leading-snug text-ink/70">
-          Guide based on your 5 quiz answers and relationship goal — not a
-          scientific prediction.
+          A guide based on profile preferences when this match was created.
         </p>
       )}
     </div>

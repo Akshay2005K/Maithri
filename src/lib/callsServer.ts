@@ -1,4 +1,4 @@
-import { getBearerToken } from "@/lib/requestAuth";
+import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -108,12 +108,9 @@ export async function handleCallRespondAction(
     }
 
     const supabaseAdmin = getSupabaseAdmin();
-    const {
-      data: { user },
-      error: verifyError,
-    } = await supabaseAdmin.auth.getUser(token);
+    const user = await getVerifiedUser(supabaseAdmin, token);
 
-    if (verifyError || !user) {
+    if (!user) {
       return NextResponse.json(
         { error: "Invalid or expired session." },
         { status: 401 }

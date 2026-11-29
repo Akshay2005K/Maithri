@@ -1,4 +1,4 @@
-import { getBearerToken } from "@/lib/requestAuth";
+import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUnblurStatus } from "@/lib/unblur";
@@ -46,12 +46,9 @@ export async function POST(request: Request) {
     }
 
     const supabaseAdmin = getSupabaseAdmin();
-    const {
-      data: { user },
-      error: verifyError,
-    } = await supabaseAdmin.auth.getUser(token);
+    const user = await getVerifiedUser(supabaseAdmin, token);
 
-    if (verifyError || !user) {
+    if (!user) {
       return NextResponse.json(
         { error: "Invalid or expired session." },
         { status: 401 }
