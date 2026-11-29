@@ -2,6 +2,8 @@ import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
 
 export default function GrievancePage() {
+  const email = process.env.MAITHRI_GRIEVANCE_EMAIL?.trim();
+
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-dusk/15 bg-fog/80 backdrop-blur-md">
@@ -36,7 +38,13 @@ export default function GrievancePage() {
             </p>
             <p>
               <strong>Contact email:</strong>{" "}
-              <code>grievance@phavelength-prototype.example</code>
+              {email ? (
+                <a href={`mailto:${email}`} className="underline underline-offset-4">
+                  {email}
+                </a>
+              ) : (
+                "Email contact is not currently available."
+              )}
             </p>
             <p>
               <strong>Acknowledgment target (production policy):</strong>{" "}

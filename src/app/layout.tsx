@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Bricolage_Grotesque, Literata } from "next/font/google";
 import IncomingCalls from "@/components/IncomingCalls";
 import ModerationNotice from "@/components/ModerationNotice";
+import { THEME_STORAGE_KEY, LEGACY_THEME_STORAGE_KEY } from "@/lib/themeStorage";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
   description: "Where Connections Become Meaningful.",
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem("phavelength-theme")||"system";var d=s==="dark"||(s!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref",s);}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem("${THEME_STORAGE_KEY}")||localStorage.getItem("${LEGACY_THEME_STORAGE_KEY}")||"system";var d=s==="dark"||(s!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref",s);}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -48,15 +49,6 @@ export default function RootLayout({
             <div>
               <p className="font-medium text-ink">
                 Maithri — Where Connections Become Meaningful.
-              </p>
-              <p className="mt-1 text-xs text-ink/75">
-                Grievance contact:{" "}
-                <Link
-                  href="/grievance"
-                  className="underline decoration-teal underline-offset-4 hover:text-dusk"
-                >
-                  grievance@phavelength-prototype.example
-                </Link>
               </p>
             </div>
 

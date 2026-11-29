@@ -4,10 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
 import { supabase } from "@/lib/supabase";
+import { THEME_STORAGE_KEY, LEGACY_THEME_STORAGE_KEY } from "@/lib/themeStorage";
 
 type ThemePreference = "system" | "light" | "dark";
-
-const THEME_STORAGE_KEY = "phavelength-theme";
 
 const APPEARANCE_OPTIONS: {
   value: ThemePreference;
@@ -51,7 +50,9 @@ export default function SettingsPage() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      const saved =
+        localStorage.getItem(THEME_STORAGE_KEY) ??
+        localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
       if (saved === "light" || saved === "dark" || saved === "system") {
         setThemePref(saved);
         applyThemePreference(saved);

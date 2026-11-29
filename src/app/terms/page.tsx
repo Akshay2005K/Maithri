@@ -39,7 +39,7 @@ export default function TermsPage() {
             </h2>
             <p className="font-serif text-sm leading-relaxed text-ink/90">
               You must be at least 18 years old to create an account or use
-              pHavelength. The 18+ requirement is enforced both in the
+              Maithri. The 18+ requirement is enforced both in the
               onboarding form and via a database constraint (
               <code>age &gt;= 18</code>).
             </p>

@@ -148,7 +148,7 @@ Profile settings support editing personal details and preferences, updating phot
 
 ### H. Delete My Account & Legal/Safety Pages (`api/delete-account/route.ts`, `privacy`, `terms`, `grievance`)
 - **Delete My Account:** Clicking **Delete My Account** → **Yes, Delete Permanently** sends `POST /api/delete-account` with `Authorization: Bearer <access_token>`. The server route uses `getSupabaseAdmin()` (`SUPABASE_SERVICE_ROLE_KEY`) to verify the JWT via `supabaseAdmin.auth.getUser(token)` and calls `supabaseAdmin.auth.admin.deleteUser(user.id)`. Postgres `ON DELETE CASCADE` deletes the user's `profiles`, `matches`, `messages`, and `reports_blocks` rows.
-- **Legal & Grievance Pages:** Persistent footer in `layout.tsx` links to `/privacy`, `/terms`, and `/grievance` (displaying the prototype Grievance Officer contact `grievance@phavelength-prototype.example`), with no POSH claims and a clear disclaimer that this is a prototype requiring formal legal review before launch.
+- **Legal & Grievance Pages:** The footer links to `/privacy`, `/terms`, and `/grievance`. The grievance page shows a contact address when `MAITHRI_GRIEVANCE_EMAIL` is configured and lists the available in-app safety and account removal actions.
 
 ---
 

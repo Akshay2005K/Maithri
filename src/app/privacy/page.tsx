@@ -78,8 +78,8 @@ export default function PrivacyPage() {
                 <strong>Activity and browser-only preferences:</strong> your
                 chat messages, optional meetup plan links, report or block
                 actions, and your display theme preference (stored locally in
-                your browser&apos;s <code>localStorage</code> under{" "}
-                <code>phavelength-theme</code>, never sent to the database).
+                your browser&apos;s <code>localStorage</code> and never sent to
+                the database).
               </li>
             </ul>
           </section>
