@@ -108,6 +108,7 @@ export default function UpgradePage() {
   }
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
     loadPlan();
   }, []);
 

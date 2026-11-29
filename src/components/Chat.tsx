@@ -437,6 +437,11 @@ export default function Chat({
     );
   }
 
+  function updateDraft(value: string) {
+    setDraft(value);
+    setError((current) => current?.startsWith("Write at least 4 words") ? null : current);
+  }
+
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -1296,7 +1301,7 @@ export default function Chat({
                       key={starter}
                       type="button"
                       onClick={() => {
-                        setDraft(starter);
+                        updateDraft(starter);
                         if (!selectedPromptKey && partnerPrompts.length > 0) {
                           setSelectedPromptKey(partnerPrompts[0].key);
                         }
@@ -1332,7 +1337,7 @@ export default function Chat({
                   id="chat-message-input"
                   type="text"
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
+                  onChange={(e) => updateDraft(e.target.value)}
                   placeholder="Write at least four words..."
                   className="min-h-[44px] min-w-0 flex-1 rounded border border-dusk/30 bg-fog px-3 py-2 text-sm text-ink placeholder:text-ink/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusk focus-visible:ring-offset-2"
                 />

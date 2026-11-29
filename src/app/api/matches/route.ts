@@ -1,3 +1,4 @@
+import { getBearerToken } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { getOrCreateTodaysMatchesForUser } from "@/lib/matching";
@@ -8,10 +9,7 @@ import { getModerationStatus } from "@/lib/moderationServer";
 // Enforces the 3/day cap, Privacy Shield, blocks, and returns only SafePartnerProfile fields.
 export async function POST(request: Request) {
   try {
-    const authHeader = request.headers.get("authorization");
-    const token = authHeader?.startsWith("Bearer ")
-      ? authHeader.slice(7).trim()
-      : null;
+    const token = getBearerToken(request);
 
     if (!token) {
       return NextResponse.json(

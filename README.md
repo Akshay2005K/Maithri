@@ -246,4 +246,4 @@ In Supabase Authentication URL Configuration, add the full reset URL for each Ma
 
 ### Local checks
 
-Run `npm test` for matching and photo reveal tests, and `npx tsc --noEmit` for type checking. The current project does not install ESLint, so `npm run lint` requires additional setup.
+Run `npm run lint`, `npm run typecheck`, and `npm test` to check code quality, types, matching, and photo reveals. GitHub Actions runs these checks on pushes and pull requests.

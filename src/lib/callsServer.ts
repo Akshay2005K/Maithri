@@ -1,3 +1,4 @@
+import { getBearerToken } from "@/lib/requestAuth";
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -84,10 +85,7 @@ export async function handleCallRespondAction(
   forcedAction?: "accept" | "decline" | "end"
 ): Promise<NextResponse> {
   try {
-    const authHeader = request.headers.get("authorization");
-    const token = authHeader?.startsWith("Bearer ")
-      ? authHeader.slice(7).trim()
-      : null;
+    const token = getBearerToken(request);
 
     if (!token) {
       return NextResponse.json(

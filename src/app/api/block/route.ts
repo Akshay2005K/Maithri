@@ -1,13 +1,11 @@
+import { getBearerToken } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { endActiveMatchCalls } from "@/lib/callsServer";
 
 export async function POST(request: Request) {
   try {
-    const authHeader = request.headers.get("authorization");
-    const token = authHeader?.startsWith("Bearer ")
-      ? authHeader.slice(7).trim()
-      : null;
+    const token = getBearerToken(request);
 
     if (!token) {
       return NextResponse.json(

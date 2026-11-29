@@ -1,3 +1,4 @@
+import { getBearerToken } from "@/lib/requestAuth";
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
@@ -22,10 +23,7 @@ export async function POST(request: Request) {
     // Enforce sandbox guard before doing anything else
     getCashfreeSandboxConfig();
 
-    const authHeader = request.headers.get("authorization");
-    const token = authHeader?.startsWith("Bearer ")
-      ? authHeader.slice(7).trim()
-      : null;
+    const token = getBearerToken(request);
 
     if (!token) {
       return NextResponse.json(

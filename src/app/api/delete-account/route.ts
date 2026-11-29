@@ -1,3 +1,4 @@
+import { getBearerToken } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { removeAllProfileMedia } from "@/lib/profileMediaServer";
@@ -8,10 +9,7 @@ import { removeAllProfileMedia } from "@/lib/profileMediaServer";
 // ON DELETE CASCADE on profiles -> matches -> messages -> reports_blocks cleans up all user rows.
 export async function POST(request: Request) {
   try {
-    const authHeader = request.headers.get("authorization");
-    const token = authHeader?.startsWith("Bearer ")
-      ? authHeader.slice(7).trim()
-      : null;
+    const token = getBearerToken(request);
 
     if (!token) {
       return NextResponse.json(

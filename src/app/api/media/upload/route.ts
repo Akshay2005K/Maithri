@@ -1,3 +1,4 @@
+import { getBearerToken } from "@/lib/requestAuth";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
@@ -6,10 +7,7 @@ import { flushProfileMediaCleanup, PROFILE_MEDIA_BUCKET as BUCKET } from "@/lib/
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
 
 async function verifyUser(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  const token = authHeader?.startsWith("Bearer ")
-    ? authHeader.slice(7).trim()
-    : null;
+  const token = getBearerToken(request);
 
   if (!token) {
     return { error: "Missing authorization token.", status: 401 as const };

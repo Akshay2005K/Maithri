@@ -1,3 +1,4 @@
+import { getBearerToken } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { VALID_CLOSURE_REASON_KEYS } from "@/lib/closureReasons";
@@ -7,10 +8,7 @@ import { endActiveMatchCalls } from "@/lib/callsServer";
 // /api/match-action share one atomic database mechanism.
 export async function POST(request: Request) {
   try {
-    const authHeader = request.headers.get("authorization");
-    const token = authHeader?.startsWith("Bearer ")
-      ? authHeader.slice(7).trim()
-      : null;
+    const token = getBearerToken(request);
 
     if (!token) {
       return NextResponse.json(
