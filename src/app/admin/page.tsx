@@ -49,6 +49,7 @@ function formatDate(value: string | null) {
 
 export default function AdminPage() {
   const [viewer, setViewer] = useState<string | null | undefined>(undefined);
+  const [authorizedViewer, setAuthorizedViewer] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("open");
   const [page, setPage] = useState(0);
   const [queue, setQueue] = useState<Queue | null>(null);
@@ -72,6 +73,7 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
+    setAuthorizedViewer(null);
     setQueue(null);
     setDetail(null);
     setSelected(null);
@@ -86,10 +88,11 @@ export default function AdminPage() {
       ? request<Detail>(`?id=${selected}`).then((result) => { if (current) setDetail(result); })
       : request<Queue>(`?status=${filter}&page=${page}`).then((result) => {
         if (!current) return;
+        setAuthorizedViewer(viewer);
         if (!result.reports.length && page > 0) setPage(page - 1);
         else setQueue(result);
       });
-    void load.catch((error: Error) => { if (current) setError(error.message); });
+    void load.catch((error: Error) => { if (current) { setAuthorizedViewer(null); setError(error.message); } });
     return () => { current = false; };
   }, [filter, page, selected, version, viewer]);
 
@@ -154,6 +157,8 @@ export default function AdminPage() {
       {feedback && <p role="status" className="rounded-lg bg-teal/15 p-4">{feedback}</p>}
       {viewer === undefined ? <p role="status">Checking access…</p> : !viewer ? (
         <AuthForm founderSignIn />
+      ) : authorizedViewer !== viewer ? (
+        !error && <p role="status">Checking access.</p>
       ) : selected ? (
         <>
           <button type="button" className={button} disabled={saving} onClick={() => openReport(null)}>Back to reports</button>

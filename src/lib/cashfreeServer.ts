@@ -53,6 +53,7 @@ export async function createCashfreeSandboxOrder(params: {
   amountInr: number;
   userId: string;
   email: string;
+  customerName?: string;
   returnUrl: string;
 }): Promise<{ orderId: string; paymentSessionId: string }> {
   const { appId, secretKey, baseUrl, apiVersion } = getCashfreeSandboxConfig();
@@ -75,6 +76,7 @@ export async function createCashfreeSandboxOrder(params: {
         customer_details: {
           customer_id: params.userId,
           customer_email: params.email,
+          customer_name: params.customerName,
           customer_phone: SANDBOX_DUMMY_PHONE,
         },
         order_meta: {

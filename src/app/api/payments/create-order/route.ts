@@ -75,7 +75,7 @@ export async function POST(request: Request) {
 
     const { data: profileRow, error: profileErr } = await supabaseAdmin
       .from("profiles")
-      .select("plan, plan_expires_at")
+      .select("plan, plan_expires_at, full_name")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -126,6 +126,7 @@ export async function POST(request: Request) {
       amountInr: planConfig.monthlyPriceInr,
       userId: user.id,
       email: user.email,
+      customerName: profileRow.full_name?.trim() || undefined,
       returnUrl,
     });
 

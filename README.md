@@ -178,7 +178,7 @@ Profile settings support editing personal details and preferences, updating phot
 
 2. **Set up Supabase:**
    - Create a project at [supabase.com](https://supabase.com).
-   - Run `supabase/schema.sql`, `supabase/policies.sql`, `supabase/migrations_features.sql`, `supabase/migrations_profile_settings.sql`, `supabase/migrations_improvements.sql`, `supabase/migrations_pass_unmatch.sql`, `supabase/migrations_calls.sql`, `supabase/migrations_calls_realtime.sql`, `supabase/migrations_plans.sql`, `supabase/migrations_payments.sql`, `supabase/migrations_review_fixes.sql`, `supabase/migrations_daily_picks.sql`, `supabase/migrations_call_presence.sql`, `supabase/migrations_moderation.sql`, `supabase/migrations_message_report_permissions.sql`, and `supabase/migrations_fixed_daily_cap.sql` in **SQL Editor**, in that order.
+   - Run `supabase/schema.sql`, `supabase/policies.sql`, `supabase/migrations_features.sql`, `supabase/migrations_profile_settings.sql`, `supabase/migrations_improvements.sql`, `supabase/migrations_pass_unmatch.sql`, `supabase/migrations_calls.sql`, `supabase/migrations_calls_realtime.sql`, `supabase/migrations_plans.sql`, `supabase/migrations_payments.sql`, `supabase/migrations_review_fixes.sql`, `supabase/migrations_daily_picks.sql`, `supabase/migrations_call_presence.sql`, `supabase/migrations_moderation.sql`, `supabase/migrations_message_report_permissions.sql`, `supabase/migrations_fixed_daily_cap.sql`, and `supabase/migrations_report_rate_limit.sql` in **SQL Editor**, in that order.
 
 3. **Configure environment variables:**
    Copy `.env.example` to `.env.local`:

@@ -403,7 +403,7 @@ export default function ProfileSettings({
     setError(null);
 
     if (!fullName.trim()) {
-      setError("Enter your first name before saving.");
+      setError("Enter your name before saving.");
       return;
     }
 
@@ -542,14 +542,14 @@ export default function ProfileSettings({
       >
         {/* Two columns on desktop, stacked on mobile */}
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-          {/* Left column: First name, Email (verified), Birthday (DD/MM/YYYY), Gender, Interested in, Looking for */}
+          {/* Left column: Name, Email (verified), Birthday (DD/MM/YYYY), Gender, Interested in, Looking for */}
           <div className="space-y-5 md:col-span-7">
             <div>
               <label
                 htmlFor="prof-first-name"
                 className="block text-sm font-medium text-ink"
               >
-                First name
+                Name
               </label>
               <input
                 id="prof-first-name"

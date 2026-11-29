@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       });
 
     if (blockErr) {
-      return NextResponse.json({ error: blockErr.message }, { status: 500 });
+      return NextResponse.json({ error: blockErr.message }, { status: blockErr.code === "PT429" ? 429 : 500 });
     }
 
     await endActiveMatchCalls(supabaseAdmin, matchId);

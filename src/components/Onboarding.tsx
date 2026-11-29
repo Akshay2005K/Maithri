@@ -125,7 +125,7 @@ export default function Onboarding({
     setError(null);
 
     if (!fullName.trim()) {
-      setError("Enter your first name before continuing.");
+      setError("Enter your name before continuing.");
       return;
     }
 
@@ -270,7 +270,7 @@ export default function Onboarding({
                 htmlFor="onb-first-name"
                 className="block text-sm font-medium text-ink"
               >
-                First name
+                Name
               </label>
               <input
                 id="onb-first-name"
