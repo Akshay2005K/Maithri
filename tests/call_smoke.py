@@ -112,7 +112,8 @@ def run(browser):
 
 if __name__ == "__main__":
     with sync_playwright() as playwright:
-        with playwright.chromium.launch(channel="chrome") as browser:
+        channel = None if os.getenv("MAITHRI_PLAYWRIGHT_CHROMIUM") == "1" else "chrome"
+        with playwright.chromium.launch(channel=channel) as browser:
             run(browser)
     print("Incoming call, decline and offline checks passed.")
 

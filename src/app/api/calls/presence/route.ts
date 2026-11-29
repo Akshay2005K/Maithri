@@ -4,10 +4,15 @@ import { createClient } from "@supabase/supabase-js";
 import { canRingCall, expireRingingCall, extractFirstName } from "@/lib/callsServer";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { getModerationStatus } from "@/lib/moderationServer";
+import { withServerTiming } from "@/lib/serverTiming";
 
 const SESSION_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
+  return withServerTiming((mark) => refreshPresence(request, mark));
+}
+
+async function refreshPresence(request: Request, mark: (stage: string) => void) {
   try {
     const token = getBearerToken(request);
     if (!token) return NextResponse.json({ error: "Sign in again." }, { status: 401 });
@@ -19,11 +24,13 @@ export async function POST(request: Request) {
 
     const admin = getSupabaseAdmin();
     const user = await getVerifiedUser(admin, token);
+    mark("auth");
     if (!user?.email_confirmed_at) {
       return NextResponse.json({ error: "Sign in with a verified email." }, { status: 401 });
     }
 
     const suspended = (await getModerationStatus(admin, user.id))?.suspended;
+    mark("moderation");
     if (suspended && leaving !== true) return NextResponse.json({ call: null });
 
     const { error } = await admin.rpc("refresh_call_presence", {
@@ -32,6 +39,7 @@ export async function POST(request: Request) {
       p_leaving: leaving === true,
     });
     if (error) throw error;
+    mark("heartbeat");
 
     const { data: pending, error: pendingError } = await admin.from("calls")
       .select("*")
@@ -39,12 +47,14 @@ export async function POST(request: Request) {
       .eq("status", "ringing")
       .order("created_at", { ascending: false });
     if (pendingError) throw pendingError;
+    mark("pending_calls");
 
     const valid = await Promise.all(pending.map(async (call) => {
       if (await canRingCall(admin, call)) return call;
       await expireRingingCall(admin, call.id);
       return null;
     }));
+    mark("validate_calls");
 
     if (leaving === true) return new NextResponse(null, { status: 204 });
 
@@ -63,12 +73,14 @@ export async function POST(request: Request) {
     const { data: candidates, error: callError } = await readable.from("calls")
       .select("*").eq("callee_id", user.id).in("id", candidateIds).in("status", ["ringing", "active"]);
     if (callError) throw callError;
+    mark("readable_calls");
     const call = candidates.find((row) => row.status === "active" && row.id === selectedCallId)
       ?? ringingIds.map((id) => candidates.find((row) => row.id === id && row.status === "ringing")).find(Boolean);
     if (!call) return NextResponse.json({ call: null });
 
     const { data: profile } = await admin.from("profiles")
       .select("full_name").eq("id", call.caller_id).maybeSingle();
+    mark("caller_profile");
     return NextResponse.json({ call, callerName: extractFirstName(profile?.full_name) });
   } catch {
     return NextResponse.json({ error: "Call availability could not be checked." }, { status: 503 });

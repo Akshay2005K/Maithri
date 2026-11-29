@@ -196,7 +196,8 @@ export function computeCompatibilityScore(a: Profile, b: Profile): number {
 // Privacy Shield, blocks, or read other users' quiz answers and company domains.
 export async function getOrCreateTodaysMatchesForUser(
   me: Profile,
-  adminClient: SupabaseClient
+  adminClient: SupabaseClient,
+  markTiming: (stage: string) => void = () => {}
 ): Promise<{
   todaysMatches: MatchWithProfile[];
   earlierMatches: MatchWithProfile[];
@@ -220,6 +221,7 @@ export async function getOrCreateTodaysMatchesForUser(
 
   const readError = matchResult.error ?? blockResult.error ?? profileResult.error ?? suspendedResult.error;
   if (readError) throw new Error(readError.message);
+  markTiming("candidate_reads");
   const { data: existingMatches } = matchResult;
   const { data: blocks } = blockResult;
   const suspendedIds = new Set(suspendedResult.data?.map((row) => row.user_id));
@@ -343,21 +345,29 @@ export async function getOrCreateTodaysMatchesForUser(
     eligible.push({ candidate, score: computeCompatibilityScore(me, candidate) });
   }
 
-  const { data: allocated, error: allocationError } = await adminClient.rpc(
-    "allocate_daily_picks",
-    {
-      p_viewer: me.id,
-      p_day: today,
-      p_cap: dailyCap,
-      p_candidates: eligible.map(({ candidate, score }) => ({
-        partner_id: candidate.id,
-        score,
-      })),
-    }
-  );
-  if (allocationError) throw new Error(allocationError.message);
+  const allocationParams = {
+    p_viewer: me.id,
+    p_day: today,
+    p_cap: dailyCap,
+    p_candidates: eligible.map(({ candidate, score }) => ({
+      partner_id: candidate.id,
+      score,
+    })),
+  };
+  markTiming("candidate_filter");
+  const allocate = () => adminClient.rpc("allocate_daily_picks", allocationParams);
+  let allocation = await allocate();
+  for (const delay of [50, 150]) {
+    // A request can hold multiple pair locks. PostgreSQL rolls back a
+    // deadlock victim, so the entire allocation can be retried.
+    if (allocation.error?.code !== "40P01") break;
+    await new Promise((resolve) => setTimeout(resolve, delay + Math.random() * delay));
+    allocation = await allocate();
+  }
+  if (allocation.error) throw new Error(allocation.error.message);
+  markTiming("allocate");
 
-  const todaysRows = ((allocated ?? []) as NonNullable<typeof existingMatches>).filter(isVisible);
+  const todaysRows = ((allocation.data ?? []) as NonNullable<typeof existingMatches>).filter(isVisible);
   const todayIds = new Set(todaysRows.map((match) => match.id));
   const activeRows = (existingMatches ?? []).filter(isVisible);
   const allDisplayedMatchIds = [...new Set([...todayIds, ...activeRows.map((match) => match.id)])];
@@ -378,6 +388,7 @@ export async function getOrCreateTodaysMatchesForUser(
       messagesByMatch.set(row.match_id, list);
     }
   }
+  markTiming("messages");
 
   const earlierRows = activeRows.filter((match) =>
     !todayIds.has(match.id) &&
@@ -475,6 +486,7 @@ export async function getOrCreateTodaysMatchesForUser(
     toMatchWithProfile(todaysRows),
     toMatchWithProfile(earlierRows),
   ]);
+  markTiming("render_data");
 
   return {
     todaysMatches,

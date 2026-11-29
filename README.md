@@ -261,10 +261,16 @@ In Supabase Authentication URL Configuration, add the full reset URL for each Ma
 
 ### Local checks
 
-Run `npm run lint`, `npm run typecheck`, and `npm test` for code quality, type checking, matching, photo reveals, and Cashfree verification with fixtures. GitHub Actions also resets a fresh local Supabase instance and runs `tests/database_regressions.sql` for read receipts, blocks, suspensions, and duplicate payment application. To repeat that database check after a local reset, run:
+GitHub Actions runs lint, TypeScript, unit tests, and a production build. It also runs database regressions, daily-cap and concurrency checks, and a Chromium smoke test using local Supabase and LiveKit. To repeat the SQL checks against a fresh local Supabase instance, run the following commands from Bash.
 
 ```bash
 docker exec -i supabase_db_maithri psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/database_regressions.sql
+docker exec -i supabase_db_maithri psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/daily_cap.sql
+python tests/daily_pick_concurrency.py
 ```
 
-The separate `tests/call_smoke.py` browser check uses a matched test pair to verify the four-word warning and the incoming-call flow. Its required environment variables are listed at the top of the script.
+The `tests/call_smoke.py` browser check verifies the four-word warning, the incoming-call banner outside the chat, decline, and offline call rejection. The script lists the environment variables for running it with a dedicated test pair.
+
+### API timing
+
+In the browser's Network panel, select a successful `/api/matches` or `/api/calls/presence` request and inspect its `Server-Timing` response header. Durations are in milliseconds. Compare the first sign-in and a reload for matches, and compare an idle heartbeat with an incoming call for presence. The server's `total` measures handler time. The Network panel also includes time spent reaching the server and starting the function. Compare Vercel's Function Region with the Supabase project region when database stages dominate.
