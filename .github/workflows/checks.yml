@@ -24,7 +24,8 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-build-placeholder
 
   database:
-    runs-on: ubuntu-latest
+    # Playwright 1.52.0 supports Ubuntu 24.04 for browser dependencies.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       MAITHRI_URL: http://localhost:3000
