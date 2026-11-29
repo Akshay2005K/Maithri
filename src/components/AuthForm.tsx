@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import WavePair from "@/components/WavePair";
 import PasswordInput from "@/components/PasswordInput";
+import DemoVideo from "@/components/DemoVideo";
 
 const DEMO_ACCOUNTS = [
   { label: "Demo 1 (Aarav)", email: "aarav@elitmus-demo.in" },
@@ -187,6 +188,8 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
           seeing photos and a privacy shield that keeps coworkers out of your
           feed.
         </p>
+
+        <DemoVideo />
 
         <div className="maithri-glass-card space-y-4 border border-dusk/15 bg-fog/80 p-5">
           <WavePair

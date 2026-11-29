@@ -2,6 +2,10 @@
 
 An intentional dating web application built for the **eLitmus Software Developer assignment ("Start up founder of a Dating App")**, designed for early-career Indian graduates (2020–2023 batches, ages ~22–28) in tech-hub cities.
 
+### Watch the demo
+
+Open Maithri's signed-out landing page and select **Try the demo**. The 24-second illustrated walkthrough shows daily curated picks, WavePair compatibility, and how photos become clearer as two people chat. It uses sample profiles and includes on-screen captions. You can pause, replay, or close the video without signing in.
+
 ---
 
 ## 1. Product Thesis & Honest Prototype Framing
@@ -29,6 +33,7 @@ An intentional dating web application built for the **eLitmus Software Developer
 
 ```text
 public/
+  maithri-demo.webm                  # Captioned walkthrough shown on the landing page
   avatars/
     avatar-1.svg ... avatar-6.svg   # Illustration placeholder avatars
 scripts/
@@ -44,6 +49,7 @@ src/
     unblur.ts                       # 4+ word message validation + blur levels 1–3
   components/
     AuthForm.tsx                    # Member and founder sign-in, signup, and email verification
+    DemoVideo.tsx                   # Try the demo button and video dialog
     PasswordInput.tsx               # Password field with an accessible visibility toggle
     IncomingCalls.tsx               # App-wide incoming calls and session presence
     ModerationNotice.tsx            # Account notices for warnings, suspensions, and restorations
