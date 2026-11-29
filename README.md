@@ -4,7 +4,7 @@ An intentional dating web application built for the **eLitmus Software Developer
 
 ### Watch the demo
 
-Open Maithri's signed-out landing page and select **Try the demo**. The 24-second illustrated walkthrough shows daily curated picks, WavePair compatibility, and how photos become clearer as two people chat. It uses sample profiles and includes on-screen captions. You can pause, replay, or close the video without signing in.
+Open the [live Maithri site](https://maithri-app.vercel.app/) while signed out and select **Try the demo**. The 24-second illustrated walkthrough shows daily curated picks, WavePair compatibility, and how photos become clearer as two people chat. It uses sample profiles and includes on-screen captions. You can pause, replay, or close the video without signing in.
 
 ---
 
@@ -80,7 +80,7 @@ src/
 - Uses **Supabase Auth** (`supabase.auth.signUp` and `supabase.auth.signInWithPassword`) — no custom password hashes are stored in application tables.
 - The browser client (`src/lib/supabase.ts`) uses `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Supabase Auth stores the user's JWT session in browser `localStorage` and sends it automatically on every Postgres request so `auth.uid()` works inside RLS policies.
 - The homepage observes Supabase Auth session changes and requires a verified email. After sign-in, a server-side check sends the configured founder to `/admin`. Members continue to onboarding or Matches. The admin dashboard has its own sign-in entry and **Sign out** button.
-- New signups verify their email with a 6–8 digit OTP code (`AuthForm.tsx`), while seeded demo accounts are pre-confirmed via `scripts/seed.ts` and shown with one-click fill buttons.
+- New signups verify their email with a 6-8 digit OTP code (`AuthForm.tsx`). Seeded accounts are pre-confirmed via `scripts/seed.ts`. The sign-in form offers one-click credential fill for Aarav and Anya.
 
 - **Forgot password?** opens `/reset-password` from either sign-in form. The recovery email returns the user to Maithri to set and confirm a new password. Sign-in, signup, and reset password fields have show/hide controls.
 
@@ -115,11 +115,11 @@ The server filters for mutual preferences, location, relationship goals, bidirec
    - **Level 1 (`blur-xl`):** Fewer than 2 distinct writers (0 or only 1 person has written valid messages).
    - **Level 2 (`blur-md`):** Both participants have written at least 1 valid message, and `validCount < 3` (e.g., 1 message from each person = 2 total).
    - **Level 3 (`blur-none`):** Both participants have written AND `validCount >= 3`.
-3. **Live Sync & Read Receipts:** `Chat.tsx` subscribes to Supabase Realtime (`postgres_changes`) for instant messages, read receipts (`Sent` / `Seen`), and live unmatch closure, with a 15s fallback poll and a manual **Refresh messages** button.
+3. **Live Sync & Read Receipts:** `Chat.tsx` subscribes to Supabase Realtime (`postgres_changes`) for instant messages, read receipts (`Sent` / `Seen`), and live unmatch closure, with a 15-second fallback poll and a manual **Refresh messages** button. Database permissions limit a recipient's message update to the read timestamp.
 4. **Unified Pass & Unmatch (`Matches.tsx`, `Chat.tsx`, `/api/match-action`):**
    - **Pass (zero messages only):** Available on match cards and in chat when no messages exist. Quietly removes the match for both people (with a 6-second `"Passed. Undo"` toast on cards) and prevents future re-matching. If a message arrives before Pass completes, the API returns `409` and prompts the user to open chat to unmatch.
    - **Unmatch (once messages exist):** Available only inside Chat once at least one message exists. Requires choosing one of four fixed polite closure messages, hides the match for the user who unmatched, and notifies the other person (`"Unmatched"`, `"This match has ended."`, read-only chat history, and a `"Remove from my list"` button).
-5. **Report & Block:** Clicking **Report and block** lets the user select a reason and calls `POST /api/block` to insert into `reports_blocks` (`reporter_id = currentUser.id`, `reported_id = partner.id`) and immediately end any active call. `onBlocked()` immediately exits the chat and RLS + `/api/matches` prevent either user from reading/sending messages or matching again.
+5. **Report & Block:** Clicking **Report and block** lets the user select a reason. The server verifies match membership and the reported partner before recording the report and ending any active call. Each reporter can submit at most 10 reports in a rolling hour. Blocking removes the pair from each other's matches and prevents further messages and calls.
 6. **Voice & Video Calling (`CallPanel.tsx`, `src/lib/livekitServer.ts`, `/api/calls/*`):**
    - **Gating:** Voice calls unlock at **Level 2**; video calls unlock at **Level 3** (enforced on the server in `/api/calls/start`). Blocked, unmatched, or passed pairs cannot start or accept calls, and unmatching/blocking ends any active call and deletes its room.
    - **Room & Token Rules:** Rooms are created with random unguessable names, capped at 2 participants, with no recording/egress. Short-lived tokens (45 minutes) bind `identity` to the user's ID, `name` to first name only, and restrict voice calls to microphone-only publishing via `canPublishSources`.
@@ -141,14 +141,15 @@ The server filters for mutual preferences, location, relationship goals, bidirec
   - `POST /api/payments/webhook` verifies Cashfree's raw-body `x-webhook-signature` + `x-webhook-timestamp` HMAC-SHA256 and runs the same idempotent verification helper.
   - **Demo accounts:** Seeded Plus (`rohan@elitmus-demo.in`) and Pro (`vikram@elitmus-demo.in`) accounts have `plan_expires_at = null` so evaluators never lose access.
   - **Sandbox test data:** Visa `4706131211212123` (Expiry `03/2028`, CVV `123`, Name `Test`, OTP `111000`); UPI `testsuccess@gocash` (success) or `invalid@upi` (failure).
+   - **Checkout display name:** Cashfree Sandbox uses its default `testMerchantName` label during the demo.
 
 ### G. Profile Settings, Safety & Account Deletion
 
 Profile settings support editing personal details and preferences, updating photo and voice intro media, and retaking the quiz. Maithri also includes House Rules, a Safety page, and light, dark, and system theme settings. From an eligible chat, members can create a shareable meetup plan for a trusted contact.
 
 ### H. Delete My Account & Legal/Safety Pages (`api/delete-account/route.ts`, `privacy`, `terms`, `grievance`)
-- **Delete My Account:** Clicking **Delete My Account** → **Yes, Delete Permanently** sends `POST /api/delete-account` with `Authorization: Bearer <access_token>`. The server route uses `getSupabaseAdmin()` (`SUPABASE_SERVICE_ROLE_KEY`) to verify the JWT via `supabaseAdmin.auth.getUser(token)` and calls `supabaseAdmin.auth.admin.deleteUser(user.id)`. Postgres `ON DELETE CASCADE` deletes the user's `profiles`, `matches`, `messages`, and `reports_blocks` rows.
-- **Legal & Grievance Pages:** The footer links to `/privacy`, `/terms`, and `/grievance`. The grievance page shows a contact address when `MAITHRI_GRIEVANCE_EMAIL` is configured and lists the available in-app safety and account removal actions.
+- **Delete account:** Open **Profile → Account and data removal**, select **Delete account**, then **Confirm delete**. The server verifies the signed-in user before deleting the account. Postgres cascade rules remove the associated profile, matches, messages, and reports.
+- **Legal & Grievance Pages:** The footer links to Privacy, Terms, Safety, and Grievance. The grievance page lists the available in-app safety and account removal actions. The demo leaves email contact unconfigured. A deployment with a monitored inbox can set `MAITHRI_GRIEVANCE_EMAIL` to display it there.
 
 ---
 
@@ -200,6 +201,7 @@ Profile settings support editing personal details and preferences, updating phot
    CASHFREE_ENV=sandbox
    NEXT_PUBLIC_CASHFREE_MODE=sandbox
    MAITHRI_FOUNDER_USER_ID=your-verified-founder-auth-user-uuid
+   MAITHRI_GRIEVANCE_EMAIL=
    ```
    *(`.env.local` is gitignored. Never expose `SUPABASE_SERVICE_ROLE_KEY`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, or `CASHFREE_SECRET_KEY` in client code.)*
 
@@ -219,6 +221,8 @@ Profile settings support editing personal details and preferences, updating phot
 ---
 
 ## 7. Evaluator Demo Accounts
+
+The plans and conversations below describe the seeded starting state. Reviewers using shared demo accounts may see changes from prior sessions, including sandbox upgrades and chat activity.
 
 Shared password for all seeded accounts: `elitmus2026`
 
