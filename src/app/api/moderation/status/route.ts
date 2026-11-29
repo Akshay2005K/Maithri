@@ -1,16 +1,18 @@
-import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
+import { readRequestAuth } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { getModerationStatus } from "@/lib/moderationServer";
 
 export async function GET(request: Request) {
   try {
-    const token = getBearerToken(request);
-    if (!token) return NextResponse.json({}, { status: 401 });
-    const admin = getSupabaseAdmin();
-    const user = await getVerifiedUser(admin, token);
-    if (!user) return NextResponse.json({}, { status: 401 });
-    return NextResponse.json(await getModerationStatus(admin, user.id), {
+    const unauthorized = () => NextResponse.json({}, { status: 401 });
+    const credentials = readRequestAuth(request, {
+      missingToken: unauthorized,
+      invalidSession: unauthorized,
+    });
+    if (!credentials.ok) return credentials.response;
+    const auth = await credentials.verify();
+    if (!auth.ok) return auth.response;
+    return NextResponse.json(await getModerationStatus(auth.supabaseAdmin, auth.user.id), {
       headers: { "Cache-Control": "no-store" },
     });
   } catch {

@@ -1,7 +1,6 @@
-import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
+import { readRequestAuth } from "@/lib/requestAuth";
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { getEffectivePlan, type PlanTier } from "@/lib/entitlements";
 import { PLANS } from "@/lib/plans";
 import {
@@ -23,14 +22,10 @@ export async function POST(request: Request) {
     // Enforce sandbox guard before doing anything else
     getCashfreeSandboxConfig();
 
-    const token = getBearerToken(request);
-
-    if (!token) {
-      return NextResponse.json(
-        { error: "Missing authorization token." },
-        { status: 401 }
-      );
-    }
+    const credentials = readRequestAuth(request, {
+      verifiedEmail: { message: "Verify your email before upgrading your plan." },
+    });
+    if (!credentials.ok) return credentials.response;
 
     const body = await request.json().catch(() => ({}));
     const targetPlan: "plus" | "pro" | null =
@@ -51,17 +46,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabaseAdmin = getSupabaseAdmin();
-    const user = await getVerifiedUser(supabaseAdmin, token);
+    const auth = await credentials.verify();
+    if (!auth.ok) return auth.response;
+    const { user, supabaseAdmin } = auth;
 
-    if (!user) {
-      return NextResponse.json(
-        { error: "Invalid or expired session." },
-        { status: 401 }
-      );
-    }
-
-    if (!user.email_confirmed_at || !user.email) {
+    if (!user.email) {
       return NextResponse.json(
         { error: "Verify your email before upgrading your plan." },
         { status: 403 }

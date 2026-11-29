@@ -14,7 +14,13 @@ import {
   getClosureReasonMessage,
   type ClosureReasonKey,
 } from "@/lib/closureReasons";
-import useChatConversation, { type MessageRow, type CallHistoryRow, type DatePlanRow } from "./useChatConversation";
+import useChatConversation, {
+  compareChatEvents,
+  insertChatMessage,
+  type MessageRow,
+  type CallHistoryRow,
+  type DatePlanRow,
+} from "./useChatConversation";
 import ChatReportPanel, { DEFAULT_REPORT_REASON } from "./ChatReportPanel";
 import WavePair from "@/components/WavePair";
 import UnmatchDialog from "@/components/UnmatchDialog";
@@ -196,7 +202,7 @@ export default function Chat({
     ...messages.map((message) => ({ kind: "message" as const, row: message })),
     ...(callHistory?.matchId === matchId ? callHistory.rows : [])
       .map((call) => ({ kind: "call" as const, row: call })),
-  ].sort((a, b) => Date.parse(a.row.created_at) - Date.parse(b.row.created_at));
+  ].sort((a, b) => compareChatEvents(a.row, b.row));
   const lastOwnMessage = messages.filter((message) => message.sender_id === currentUser.id).pop();
   const unblur = getUnblurStatus(messages);
   const wordCount = countWords(draft);
@@ -283,7 +289,7 @@ export default function Chat({
       return;
     }
 
-    setMessages((prev) => [...prev, data as MessageRow]);
+    setMessages((prev) => insertChatMessage(prev, data as MessageRow));
     setDraft("");
     setSelectedPromptKey("");
   }

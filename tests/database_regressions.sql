@@ -23,6 +23,15 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001
 select set_config('request.jwt.claim.role', 'authenticated', true);
 
 do $test$
+begin
+  update public.profiles set birth_date = current_date
+    where id = '00000000-0000-4000-8000-000000000001';
+  raise exception 'The profile age guard did not reject an underage birth date';
+exception when raise_exception then
+  if sqlerrm <> 'You must be 18 or older to use Maithri.' then raise; end if;
+end $test$;
+
+do $test$
 declare updated_rows integer;
 begin
   if has_table_privilege('authenticated', 'public.messages', 'UPDATE')

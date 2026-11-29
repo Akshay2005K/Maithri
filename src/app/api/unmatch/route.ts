@@ -1,6 +1,5 @@
-import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
+import { readRequestAuth } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { VALID_CLOSURE_REASON_KEYS } from "@/lib/closureReasons";
 import { endActiveMatchCalls } from "@/lib/callsServer";
 
@@ -8,14 +7,10 @@ import { endActiveMatchCalls } from "@/lib/callsServer";
 // /api/match-action share one atomic database mechanism.
 export async function POST(request: Request) {
   try {
-    const token = getBearerToken(request);
-
-    if (!token) {
-      return NextResponse.json(
-        { error: "Missing authorization token." },
-        { status: 401 }
-      );
-    }
+    const credentials = readRequestAuth(request, {
+      verifiedEmail: { message: "Verify your email before managing matches." },
+    });
+    if (!credentials.ok) return credentials.response;
 
     const body = await request.json().catch(() => ({}));
     const matchId = typeof body.matchId === "string" ? body.matchId.trim() : "";
@@ -35,22 +30,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabaseAdmin = getSupabaseAdmin();
-    const user = await getVerifiedUser(supabaseAdmin, token);
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Invalid or expired session." },
-        { status: 401 }
-      );
-    }
-
-    if (!user.email_confirmed_at) {
-      return NextResponse.json(
-        { error: "Verify your email before managing matches." },
-        { status: 403 }
-      );
-    }
+    const auth = await credentials.verify();
+    if (!auth.ok) return auth.response;
+    const { user, supabaseAdmin } = auth;
 
     const { error: rpcErr } = await supabaseAdmin.rpc("unmatch_match", {
       p_match_id: matchId,

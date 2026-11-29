@@ -1,37 +1,19 @@
-import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
+import { readRequestAuth } from "@/lib/requestAuth";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 import { flushProfileMediaCleanup, PROFILE_MEDIA_BUCKET as BUCKET } from "@/lib/profileMediaServer";
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
-
-async function verifyUser(request: Request) {
-  const token = getBearerToken(request);
-
-  if (!token) {
-    return { error: "Missing authorization token.", status: 401 as const };
-  }
-
-  const supabaseAdmin = getSupabaseAdmin();
-  const user = await getVerifiedUser(supabaseAdmin, token);
-
-  if (!user) {
-    return { error: "Invalid or expired session.", status: 401 as const };
-  }
-  if (!user.email_confirmed_at) {
-    return { error: "Verify your email before uploading media.", status: 403 as const };
-  }
-
-  return { user, supabaseAdmin };
-}
+const uploadAuth = {
+  verifiedEmail: { message: "Verify your email before uploading media." },
+};
 
 export async function POST(request: Request) {
   try {
-    const auth = await verifyUser(request);
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
-    }
+    const credentials = readRequestAuth(request, uploadAuth);
+    if (!credentials.ok) return credentials.response;
+    const auth = await credentials.verify();
+    if (!auth.ok) return auth.response;
     const { user, supabaseAdmin } = auth;
 
     const formData = await request.formData();
@@ -164,10 +146,10 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const auth = await verifyUser(request);
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
-    }
+    const credentials = readRequestAuth(request, uploadAuth);
+    if (!credentials.ok) return credentials.response;
+    const auth = await credentials.verify();
+    if (!auth.ok) return auth.response;
     const { user, supabaseAdmin } = auth;
 
     const url = new URL(request.url);

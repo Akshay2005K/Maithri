@@ -1016,13 +1016,15 @@ async function runSeed() {
       if (matchErr) throw matchErr;
       matchId = insertedMatch.id;
 
-      await supabaseAdmin.from("messages").insert([
+      const sentAt = Date.now();
+      const { error: messageError } = await supabaseAdmin.from("messages").insert([
         {
           match_id: matchId,
           sender_id: anyaId,
           content:
             "Hey Aarav! Loved your prompt about Sunday Cubbon Park runs and filter coffee.",
           reply_to_prompt_key: "A perfect Sunday",
+          created_at: new Date(sentAt).toISOString(),
         },
         {
           match_id: matchId,
@@ -1030,8 +1032,10 @@ async function runSeed() {
           content:
             "Thanks Anya! One more thoughtful message from either of us will unblur our photos.",
           reply_to_prompt_key: null,
+          created_at: new Date(sentAt + 1).toISOString(),
         },
       ]);
+      if (messageError) throw messageError;
       console.log("Seeded shared match & starter messages between Aarav and Anya.");
     }
   }
@@ -1097,12 +1101,14 @@ async function runSeed() {
 
     const firstRecipient = msgs[0].fromA ? emailB : emailA;
     const promptKey = SEED_USERS.find((user) => user.email === firstRecipient)?.prompts[0]?.key;
+    const sentAt = Date.now();
     const { error: messageError } = await supabaseAdmin.from("messages").insert(
       msgs.map((m, index) => ({
         match_id: matchId,
         sender_id: m.fromA ? idA : idB,
         content: m.content,
         reply_to_prompt_key: index === 0 ? promptKey ?? null : null,
+        created_at: new Date(sentAt + index).toISOString(),
       }))
     );
     if (messageError) {
