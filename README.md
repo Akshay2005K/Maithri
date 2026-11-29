@@ -223,7 +223,9 @@ Profile settings support editing personal details and preferences, updating phot
 
 ## 7. Evaluator Demo Accounts
 
-The plans and conversations below describe the seeded starting state. Reviewers using shared demo accounts may see changes from prior sessions, including sandbox upgrades and chat activity.
+On the signed-out landing page, open **Evaluator demo accounts**, choose Aarav or Anya, then select **Sign in**. Check the plan badge at the top and open **Inbox** to see the conversations currently available. These accounts are shared. Another visitor can change their plan, messages or matches.
+
+The list below describes the seeded starting state. If a listed conversation is missing or a profile uses an illustrated avatar, **Try the demo** on the signed-out landing page shows the photo reveal from the first blur to the clear image.
 
 Shared password for all seeded accounts: `elitmus2026`
 

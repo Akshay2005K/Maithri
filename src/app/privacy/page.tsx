@@ -38,8 +38,8 @@ export default function PrivacyPage() {
               What we collect
             </h2>
             <p className="font-serif text-sm leading-relaxed text-ink/90">
-              We collect only the information you explicitly enter during signup,
-              onboarding, and profile editing:
+              We store the information you share when you sign up or edit your
+              profile, along with records of how you use Maithri.
             </p>
             <ul className="list-disc space-y-1.5 pl-5 font-serif text-sm leading-relaxed text-ink/90">
               <li>
@@ -70,9 +70,17 @@ export default function PrivacyPage() {
                 interests (up to 6), languages spoken (up to 5), open to,
                 zodiac sign, education level, communication style, love style,
                 pets, drinking, smoking, and workout frequency. Every optional
-                detail can be cleared at any time and none of the optional{" "}
-                <code>details</code> fields are used in matching or
-                compatibility scoring.
+                detail can be cleared. When both people list interests, shared
+                interests contribute to the compatibility score.
+              </li>
+              <li>
+                <strong>Optional photo and voice introduction.</strong> You
+                can keep your illustrated avatar or upload a profile photo.
+                Your browser makes two blurred versions. Maithri stores both
+                versions, the full photo and any voice introduction you upload
+                in private storage. When a match views your profile, the
+                server provides a temporary link to the photo version for your
+                conversation level.
               </li>
               <li>
                 <strong>Activity and browser-only preferences:</strong> your
@@ -90,9 +98,10 @@ export default function PrivacyPage() {
             </h2>
             <p className="font-serif text-sm leading-relaxed text-ink/90">
               Inspired by India&apos;s Digital Personal Data Protection (DPDP)
-              Act, 2023, your data is processed solely for generating curated
-              daily matches, applying your Privacy Shield filters, and enabling
-              website chat. Your consent is opt-in and stored with an explicit
+              Act, 2023, Maithri uses your data to provide curated matches,
+              apply your Privacy Shield filters, support chats, calls and
+              meetup plans, handle reports and process sandbox upgrades.
+              Your consent is opt-in and stored with an explicit
               timestamp (<code>dpdp_consent_at</code>). We do not sell your data
               or connect to any live eLitmus candidate database in this
               prototype.
@@ -157,14 +166,13 @@ export default function PrivacyPage() {
 
           <section className="space-y-2">
             <h2 className="text-lg font-semibold text-dusk">
-              Known prototype limits
+              Removing profile media
             </h2>
             <p className="font-serif text-sm leading-relaxed text-ink/90">
-              Matching runs on the server and returns only safe display fields
-              (each user&apos;s full profile row is readable only by its owner).
-              Photo blur is applied visually in CSS on placeholder illustration
-              avatars; a production launch using real photos would store
-              pre-blurred files and swap signed URLs on the server.
+              You can replace or remove your photo or voice introduction in
+              your profile. Maithri updates your profile and queues the old
+              files for deletion from private storage. Account deletion also
+              removes your uploaded profile media.
             </p>
           </section>
         </div>

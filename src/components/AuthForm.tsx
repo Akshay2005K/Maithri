@@ -409,6 +409,11 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
             <summary className="cursor-pointer font-semibold text-dusk focus-visible:outline-none">
               Evaluator demo accounts
             </summary>
+            <p className="mt-2 text-sm text-ink">
+              Choose Aarav or Anya, then sign in. These accounts are shared,
+              so conversations and plans can change. The badge at the top
+              shows your current plan.
+            </p>
             <p className="mt-2 text-xs text-ink/80">
               Shared password: <code>elitmus2026</code>
             </p>
@@ -428,8 +433,9 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
               ))}
             </div>
             <p className="mt-3 text-xs leading-relaxed text-ink/80">
-              Aarav and Anya share a pre-seeded match; Divya shares Aarav&apos;s
-              company (<code>flipkart.com</code>) to test the Privacy Shield.
+              Open Inbox to see available conversations. To see how photos
+              become clearer as a conversation progresses, select Try the demo
+              on the signed-out landing page.
             </p>
           </details>
         )}

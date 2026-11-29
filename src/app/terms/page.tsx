@@ -52,9 +52,17 @@ export default function TermsPage() {
             <p className="font-serif text-sm leading-relaxed text-ink/90">
               All eLitmus batch and verification badges are simulated for this
               prototype (&ldquo;Simulated eLitmus verification
-              (prototype)&rdquo;) and company domains are self-declared. The
-              Plus upgrade modal is a{" "}
-              <strong>mock paywall, no payment</strong> is collected.
+              (prototype)&rdquo;) and company domains are self-declared.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-semibold text-dusk">Plans and test payments</h2>
+            <p className="font-serif text-sm leading-relaxed text-ink/90">
+              You can use Maithri on the Free plan or try Plus or Pro through
+              Cashfree Sandbox. No real money is charged. A confirmed test
+              payment grants 30 days of access. Renewing the same active plan
+              adds 30 days to its current expiry. Plans do not renew automatically.
             </p>
           </section>
 
