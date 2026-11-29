@@ -463,9 +463,8 @@ export default function Matches({
         </div>
       )}
 
-      {/* Daily Free Cap Reached -> Upgrade Link */}
       {getEffectivePlan(profile.plan, profile.plan_expires_at) === "free" &&
-        filterMode === "all" && availablePicks.length === dailyCap && (
+        filterMode === "all" && (
         <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-marigold bg-marigold/15 p-5 sm:flex-row sm:items-center">
           <div className="space-y-1">
             <p className="text-sm font-semibold text-dusk">
