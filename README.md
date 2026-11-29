@@ -107,7 +107,7 @@ If `q1`–`q5` are `null` on `profiles` (or the user clicks **Retake Quiz**), `Q
 
 `POST /api/matches` loads the account’s effective plan and allocates picks when the user opens or refreshes Matches. Daily picks reset at midnight in Asia/Kolkata. Each profile assigned to Today uses one daily slot, including profiles later liked, saved, passed, messaged, blocked, or closed. Earlier matches and conversations remain accessible when allowed by the match state.
 
-The server filters for mutual preferences, location, relationship goals, bidirectional blocks, suspended accounts, and Privacy Shield settings. The compatibility score is based on differences across the five quiz answers, with a penalty for a one-step relationship-goal difference. Match reasons are returned for Plus and Pro. Free users see a locked preview.
+The server filters for mutual preferences, location, relationship goals, bidirectional blocks, suspended accounts, and Privacy Shield settings. New match scores use the five quiz answers, shared interests, and relationship-goal alignment. When both profiles list interests, overlap adjusts the quiz score by up to 15%. A one-step relationship-goal difference subtracts 10 points. Existing matches retain the score assigned when they were created. Match reasons are returned for Plus and Pro. Free users see a locked preview.
 
 ### E. Chat, 4+ Word Rule, Progressive Photo Unblur & Report/Block (`src/lib/unblur.ts`, `Chat.tsx`)
 1. **4+ Word Anti-Ghosting Rule:** `countWords(text)` splits on whitespace. Both `Chat.tsx` (on submit) and `unblur.ts` (when scoring messages) require **4 or more words** so one-word `"hi"` / `"hey"` messages are blocked and do not advance unblurring.
@@ -141,7 +141,7 @@ The server filters for mutual preferences, location, relationship goals, bidirec
   - `POST /api/payments/webhook` verifies Cashfree's raw-body `x-webhook-signature` + `x-webhook-timestamp` HMAC-SHA256 and runs the same idempotent verification helper.
   - **Demo accounts:** Seeded Plus (`rohan@elitmus-demo.in`) and Pro (`vikram@elitmus-demo.in`) accounts have `plan_expires_at = null` so evaluators never lose access.
   - **Sandbox test data:** Visa `4706131211212123` (Expiry `03/2028`, CVV `123`, Name `Test`, OTP `111000`); UPI `testsuccess@gocash` (success) or `invalid@upi` (failure).
-   - **Checkout display name:** Cashfree Sandbox uses its default `testMerchantName` label during the demo.
+   - **Checkout display details:** Cashfree Sandbox uses its default `testMerchantName` label and a test phone number. Maithri does not ask members for their phone number for sandbox checkout.
 
 ### G. Profile Settings, Safety & Account Deletion
 
@@ -155,7 +155,7 @@ Profile settings support editing personal details and preferences, updating phot
 
 ## 4. Database, Access Rules & Founder Moderation
 
-- `schema.sql` and `policies.sql` create the base tables. The migrations add the current profile settings, daily picks, call records and presence, payments, and moderation.
+- The initial schema and policy migrations create the base tables. The migrations add the current profile settings, daily picks, call records and presence, payments, and moderation.
 - Members can read their own profile. The matches API serves match-safe profile data. Message and call reads depend on match membership, blocks, and suspension. Message sends also require an open match.
 - **Report and block** creates a report in the founder’s queue. The dashboard groups reports into **Open**, **In review**, and **Resolved**. Decisions include **Dismiss**, **Warn**, **Suspend**, and **Restore access**, with a private reason, actor, and timestamp in the audit history. Warnings, suspensions, and restorations include a separate notice for the account holder.
 - Suspending an account restricts discovery, messaging, and calling. Dismissing a report leaves the reporter’s block in effect.
@@ -184,8 +184,9 @@ Profile settings support editing personal details and preferences, updating phot
    ```
 
 2. **Set up Supabase:**
-   - Create a project at [supabase.com](https://supabase.com).
-   - Run `supabase/schema.sql`, `supabase/policies.sql`, `supabase/migrations_features.sql`, `supabase/migrations_profile_settings.sql`, `supabase/migrations_improvements.sql`, `supabase/migrations_pass_unmatch.sql`, `supabase/migrations_calls.sql`, `supabase/migrations_calls_realtime.sql`, `supabase/migrations_plans.sql`, `supabase/migrations_payments.sql`, `supabase/migrations_review_fixes.sql`, `supabase/migrations_daily_picks.sql`, `supabase/migrations_call_presence.sql`, `supabase/migrations_moderation.sql`, `supabase/migrations_message_report_permissions.sql`, `supabase/migrations_fixed_daily_cap.sql`, and `supabase/migrations_report_rate_limit.sql` in **SQL Editor**, in that order.
+   - Install Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
+   - Run `supabase start` and `supabase db reset --local` to apply the timestamped files in `supabase/migrations` to your local database.
+   - For a new hosted project, link the project and use `supabase db push`. For an existing project that applied SQL manually, follow the migration history instructions below.
 
 3. **Configure environment variables:**
    Copy `.env.example` to `.env.local`:
@@ -244,9 +245,13 @@ Shared password for all seeded accounts: `elitmus2026`
 
 ## 9. Deployment & Verification
 
+### Existing Supabase projects
+
+The timestamped files preserve the previous SQL order. On a staging copy, compare the schema to a fresh local reset and check `supabase migration list --linked`. Where a migration's SQL was already applied manually but its version is missing from the history, use `supabase migration repair <version> --status applied --linked` after confirming its changes are present. Record each verified version individually, then inspect `supabase db push --dry-run` before applying any pending migration.
+
 ### Founder moderation
 
-Apply the migrations in the setup order above. Set the server-only `MAITHRI_FOUNDER_USER_ID` environment variable to your verified founder account UUID from Supabase Authentication. Use `.env.local` for local development or set the variable in the Vercel project’s **Production** environment and redeploy. Sign in with the verified founder account to open `/admin` automatically.
+Apply the timestamped migrations before enabling moderation. Set the server-only `MAITHRI_FOUNDER_USER_ID` environment variable to your verified founder account UUID from Supabase Authentication. Use `.env.local` for local development or set the variable in the Vercel project’s **Production** environment and redeploy. Sign in with the verified founder account to open `/admin` automatically.
 
 To verify moderation, submit a report between test accounts, review it as founder, and confirm the decision appears in the audit history and any account notice appears for the reported test account.
 
@@ -256,4 +261,10 @@ In Supabase Authentication URL Configuration, add the full reset URL for each Ma
 
 ### Local checks
 
-Run `npm run lint`, `npm run typecheck`, and `npm test` to check code quality, types, matching, and photo reveals. GitHub Actions runs these checks on pushes and pull requests.
+Run `npm run lint`, `npm run typecheck`, and `npm test` for code quality, type checking, matching, photo reveals, and Cashfree verification with fixtures. GitHub Actions also resets a fresh local Supabase instance and runs `tests/database_regressions.sql` for read receipts, blocks, suspensions, and duplicate payment application. To repeat that database check after a local reset, run:
+
+```bash
+docker exec -i supabase_db_maithri psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/database_regressions.sql
+```
+
+The separate `tests/call_smoke.py` browser check uses a matched test pair to verify the four-word warning and the incoming-call flow. Its required environment variables are listed at the top of the script.

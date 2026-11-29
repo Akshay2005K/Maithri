@@ -1,3 +1,4 @@
+import { getBearerToken, getVerifiedUser } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { canRingCall, expireRingingCall, extractFirstName } from "@/lib/callsServer";
@@ -8,7 +9,7 @@ const SESSION_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
   try {
-    const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+    const token = getBearerToken(request);
     if (!token) return NextResponse.json({ error: "Sign in again." }, { status: 401 });
 
     const { sessionId, leaving, selectedCallId } = await request.json().catch(() => ({}));
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
     }
 
     const admin = getSupabaseAdmin();
-    const { data: { user } } = await admin.auth.getUser(token);
+    const user = await getVerifiedUser(admin, token);
     if (!user?.email_confirmed_at) {
       return NextResponse.json({ error: "Sign in with a verified email." }, { status: 401 });
     }

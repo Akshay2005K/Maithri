@@ -80,6 +80,16 @@ describe("computeCompatibilityScore", () => {
     assert.equal(computeCompatibilityScore(a, bSame), 100);
     assert.equal(computeCompatibilityScore(a, bOpp), 0);
   });
+
+  it("ranks shared interests and aligned goals higher for equal quiz answers", () => {
+    const viewer = makeProfile();
+    const noOverlap = makeProfile({ details: { interests: ["Art"] } });
+    assert.equal(computeCompatibilityScore(viewer, makeProfile()), 100);
+    assert.equal(computeCompatibilityScore(viewer, noOverlap), 85);
+    assert.equal(computeCompatibilityScore(noOverlap, viewer), 85);
+    assert.equal(computeCompatibilityScore(viewer, makeProfile({ relationship_goal: "open" })), 90);
+    assert.equal(computeCompatibilityScore(viewer, makeProfile({ details: null })), 100);
+  });
 });
 
 describe("computeCompatibilityBreakdown", () => {

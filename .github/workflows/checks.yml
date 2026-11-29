@@ -18,3 +18,15 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.58.5
+      - run: supabase start
+      - run: supabase db reset --local
+      - run: |
+          docker exec -i supabase_db_maithri psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/database_regressions.sql

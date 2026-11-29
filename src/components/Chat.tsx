@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   supabase,
   getRelationshipGoalLabel,
@@ -14,30 +14,13 @@ import {
   getClosureReasonMessage,
   type ClosureReasonKey,
 } from "@/lib/closureReasons";
+import useChatConversation, { type MessageRow, type CallHistoryRow, type DatePlanRow } from "./useChatConversation";
+import ChatReportPanel, { DEFAULT_REPORT_REASON } from "./ChatReportPanel";
 import WavePair from "@/components/WavePair";
 import UnmatchDialog from "@/components/UnmatchDialog";
 import UpgradeCallDialog from "@/components/UpgradeCallDialog";
 import CallPanel from "@/components/CallPanel";
 import { canStartCall, getRequiredPlanForCall } from "@/lib/entitlements";
-
-interface MessageRow {
-  id: string;
-  match_id: string;
-  sender_id: string;
-  content: string;
-  reply_to_prompt_key: string | null;
-  read_at?: string | null;
-  created_at: string;
-}
-
-interface CallHistoryRow {
-  id: string;
-  caller_id: string;
-  call_type: "audio" | "video";
-  status: "missed" | "declined" | "ended";
-  created_at: string;
-  started_at: string | null;
-}
 
 function getCallHistoryLabel(call: CallHistoryRow, userId: string) {
   const type = call.call_type === "audio" ? "voice call" : "video call";
@@ -48,17 +31,6 @@ function getCallHistoryLabel(call: CallHistoryRow, userId: string) {
   if (call.status === "declined") return `Declined ${type}`;
   if (!call.started_at) return `Cancelled ${type}`;
   return outgoing ? `Outgoing ${type} ended` : `Incoming ${type} ended`;
-}
-
-interface DatePlanRow {
-  id: string;
-  match_id: string;
-  created_by: string;
-  place_name: string;
-  plan_time: string;
-  share_token: string;
-  expires_at: string;
-  created_at: string;
 }
 
 function generateShareToken(): string {
@@ -78,13 +50,6 @@ interface ChatProps {
   onBack: () => void;
   onBlocked: () => void;
 }
-
-const REPORT_REASONS = [
-  "Inappropriate or disrespectful messages",
-  "Suspected fake or spam profile",
-  "Harassment or safety concern",
-  "Other / prefer not to match",
-];
 
 const VENUE_SUGGESTIONS: Record<string, string[]> = {
   Bengaluru: [
@@ -170,32 +135,24 @@ export default function Chat({
   onBack,
   onBlocked,
 }: ChatProps) {
-  const [messages, setMessages] = useState<MessageRow[]>([]);
-  const [callHistory, setCallHistory] = useState<{
-    matchId: string;
-    rows: CallHistoryRow[];
-  } | null>(null);
   const [draft, setDraft] = useState("");
-  const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const {
+    messages, setMessages, callHistory, loading, datePlan, setDatePlan,
+    isClosedByPartner, liveClosureReason, fetchMessages,
+  } = useChatConversation(matchId, currentUser.id, unmatchedByPartner, closureReason, setError);
 
   const [showReportBox, setShowReportBox] = useState(false);
-  const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const [reportReason, setReportReason] = useState(DEFAULT_REPORT_REASON);
   const [blocking, setBlocking] = useState(false);
   const [showUnmatchDialog, setShowUnmatchDialog] = useState(false);
   const [unmatching, setUnmatching] = useState(false);
   const [unmatchError, setUnmatchError] = useState<string | null>(null);
   const [passing, setPassing] = useState(false);
-  const [isClosedByPartner, setIsClosedByPartner] =
-    useState(unmatchedByPartner);
-  const [liveClosureReason, setLiveClosureReason] = useState<string | null>(
-    closureReason
-  );
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [selectedPromptKey, setSelectedPromptKey] = useState<string>("");
 
-  const [datePlan, setDatePlan] = useState<DatePlanRow | null>(null);
   const [placeName, setPlaceName] = useState("");
   const [planTime, setPlanTime] = useState("");
   const [savingPlan, setSavingPlan] = useState(false);
@@ -234,161 +191,6 @@ export default function Chat({
     setCallStartRequest((prev) => ({ callType, seq: (prev?.seq ?? 0) + 1 }));
   }
 
-  async function fetchMessages() {
-    const [{ data, error: fetchErr }, { data: planData }] = await Promise.all([
-      supabase
-        .from("messages")
-        .select("*")
-        .eq("match_id", matchId)
-        .order("created_at", { ascending: true }),
-      supabase
-        .from("date_plans")
-        .select("*")
-        .eq("match_id", matchId)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ]);
-
-    if (fetchErr) {
-      setError(`${fetchErr.message} Click Refresh messages to try again.`);
-    } else if (data) {
-      const rows = data as MessageRow[];
-      setMessages(rows);
-
-      const unreadPartnerIds = rows
-        .filter((m) => m.sender_id !== currentUser.id && !m.read_at)
-        .map((m) => m.id);
-      if (unreadPartnerIds.length > 0) {
-        const nowIso = new Date().toISOString();
-        supabase
-          .from("messages")
-          .update({ read_at: nowIso })
-          .in("id", unreadPartnerIds)
-          .then(() => {});
-      }
-    }
-    setDatePlan((planData as DatePlanRow) ?? null);
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    let disposed = false;
-    let historyRequest = 0;
-
-    async function fetchCallHistory() {
-      const request = ++historyRequest;
-      const { data, error: historyError } = await supabase
-        .from("calls")
-        .select("id, caller_id, call_type, status, created_at, started_at")
-        .eq("match_id", matchId)
-        .in("status", ["missed", "declined", "ended"])
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(100);
-      if (!disposed && request === historyRequest && !historyError) {
-        setCallHistory({ matchId, rows: data as CallHistoryRow[] });
-      }
-    }
-
-    function refreshConversation() {
-      void fetchMessages();
-      void fetchCallHistory();
-    }
-
-    refreshConversation();
-
-    // Live Supabase Realtime subscription for instant new messages & read receipts
-    const channel = supabase
-      .channel(`chat-${matchId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `match_id=eq.${matchId}`,
-        },
-        (payload) => {
-          const incoming = payload.new as MessageRow;
-          setMessages((prev) =>
-            prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]
-          );
-          if (incoming.sender_id !== currentUser.id && !incoming.read_at) {
-            supabase
-              .from("messages")
-              .update({ read_at: new Date().toISOString() })
-              .eq("id", incoming.id)
-              .then(() => {});
-          }
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "messages",
-          filter: `match_id=eq.${matchId}`,
-        },
-        (payload) => {
-          const updated = payload.new as MessageRow;
-          setMessages((prev) =>
-            prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m))
-          );
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "matches",
-          filter: `id=eq.${matchId}`,
-        },
-        (payload) => {
-          const updatedMatch = payload.new as {
-            closed_at?: string | null;
-            closed_by?: string | null;
-            closure_reason?: string | null;
-          };
-          if (
-            updatedMatch.closed_at &&
-            updatedMatch.closed_by &&
-            updatedMatch.closed_by !== currentUser.id
-          ) {
-            setIsClosedByPartner(true);
-            setLiveClosureReason(updatedMatch.closure_reason ?? null);
-          }
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "calls",
-          filter: `match_id=eq.${matchId}`,
-        },
-        (payload) => {
-          if (["missed", "declined", "ended"].includes(payload.new.status)) {
-            void fetchCallHistory();
-          }
-        }
-      )
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") void fetchCallHistory();
-      });
-
-    // Fallback poll every 15s in case Realtime replication is not enabled
-    const interval = setInterval(refreshConversation, 15000);
-    return () => {
-      disposed = true;
-      clearInterval(interval);
-      supabase.removeChannel(channel);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matchId]);
 
   const timeline = [
     ...messages.map((message) => ({ kind: "message" as const, row: message })),
@@ -1067,64 +869,15 @@ export default function Chat({
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowReportBox(!showReportBox);
-                }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center rounded border border-dusk/25 bg-fog px-4 text-sm font-medium text-dusk hover:bg-marigold/20"
-              >
-                {showReportBox ? "Close report options" : "Report and block"}
-              </button>
-
-              {showReportBox && (
-                <div className="space-y-3 rounded-lg border border-marigold bg-marigold/15 p-4 text-xs text-ink">
-                  <p className="text-sm font-semibold text-dusk">
-                    Report and block {partner.full_name}
-                  </p>
-                  <p className="leading-relaxed text-ink/85">
-                    Blocking immediately removes this match and hides this
-                    person from your future matches.
-                  </p>
-                  <div>
-                    <label
-                      htmlFor="chat-report-reason"
-                      className="block text-xs font-medium text-ink"
-                    >
-                      Reason
-                    </label>
-                    <select
-                      id="chat-report-reason"
-                      value={reportReason}
-                      onChange={(e) => setReportReason(e.target.value)}
-                      className="mt-1 min-h-[44px] w-full rounded border border-dusk/30 bg-fog px-3 py-2 text-xs text-ink"
-                    >
-                      {REPORT_REASONS.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={blocking}
-                      onClick={handleReportAndBlock}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded bg-dusk px-3 text-xs font-medium text-fog disabled:opacity-50"
-                    >
-                      {blocking ? "Blocking..." : "Confirm report and block"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowReportBox(false)}
-                      className="inline-flex min-h-[44px] items-center rounded border border-dusk/25 bg-fog px-3 text-xs font-medium text-ink"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
+              <ChatReportPanel
+                partnerName={partner.full_name}
+                blocking={blocking}
+                showReportBox={showReportBox}
+                setShowReportBox={setShowReportBox}
+                reportReason={reportReason}
+                setReportReason={setReportReason}
+                handleReportAndBlock={handleReportAndBlock}
+              />
             </div>
           </div>
         </aside>

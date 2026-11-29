@@ -128,29 +128,29 @@ const QUIZ_FACTOR_LABELS: {
   { key: "q5", label: "City flexibility" },
 ];
 
+function profileInterests(profile: Profile): Set<string> {
+  return new Set(Array.isArray(profile.details?.interests) ? profile.details.interests : []);
+}
+
+function relationshipGoalDistance(a: Profile, b: Profile): number {
+  return a.relationship_goal && b.relationship_goal
+    ? Math.abs(GOAL_ORDER[a.relationship_goal] - GOAL_ORDER[b.relationship_goal])
+    : 0;
+}
+
 export function computeCompatibilityBreakdown(
   a: Profile,
   b: Profile
 ): CompatibilityBreakdown {
-  const myInterests = Array.isArray(a.details?.interests)
-    ? a.details.interests
-    : [];
-  const theirInterests = new Set(
-    Array.isArray(b.details?.interests) ? b.details.interests : []
-  );
-  const sharedInterests = myInterests.filter((item) => theirInterests.has(item));
+  const theirInterests = profileInterests(b);
+  const sharedInterests = [...profileInterests(a)].filter((item) => theirInterests.has(item));
 
   const cityLabel =
     a.city === b.city
       ? `Same city (${b.city})`
       : `Nearby city (${b.city})`;
 
-  const goalDiff =
-    a.relationship_goal && b.relationship_goal
-      ? Math.abs(
-          GOAL_ORDER[a.relationship_goal] - GOAL_ORDER[b.relationship_goal]
-        )
-      : 0;
+  const goalDiff = relationshipGoalDistance(a, b);
   const goalSummary =
     goalDiff === 0 ? "Same relationship goal" : "Compatible relationship goals";
 
@@ -171,7 +171,6 @@ export function computeCompatibilityBreakdown(
   };
 }
 
-// 100 minus the average absolute difference across q1..q5, scaled from [0..4] to [0..100].
 export function computeCompatibilityScore(a: Profile, b: Profile): number {
   const diffs = [
     Math.abs((a.q1 ?? 3) - (b.q1 ?? 3)),
@@ -180,8 +179,17 @@ export function computeCompatibilityScore(a: Profile, b: Profile): number {
     Math.abs((a.q4 ?? 3) - (b.q4 ?? 3)),
     Math.abs((a.q5 ?? 3) - (b.q5 ?? 3)),
   ];
-  const avgDiff = diffs.reduce((sum, d) => sum + d, 0) / 5;
-  return Math.round(100 - (avgDiff / 4) * 100);
+  const quizScore = 100 - diffs.reduce((sum, diff) => sum + diff, 0) * 5;
+  const myInterests = profileInterests(a);
+  const theirInterests = profileInterests(b);
+  const sharedCount = [...myInterests].filter((interest) => theirInterests.has(interest)).length;
+  const totalInterests = myInterests.size + theirInterests.size - sharedCount;
+  // Missing interest data is neutral. When both lists are present, overlap
+  // can change the score by up to 15% without dominating the quiz.
+  const interestWeight = myInterests.size && theirInterests.size
+    ? 0.85 + 0.15 * (sharedCount / totalInterests)
+    : 1;
+  return Math.max(0, Math.round(quizScore * interestWeight - 10 * relationshipGoalDistance(a, b)));
 }
 
 // Runs server-side via adminClient so clients cannot bypass the daily cap,
@@ -327,18 +335,12 @@ export async function getOrCreateTodaysMatchesForUser(
       continue;
     }
 
-    // Relationship goal alignment: exclude diff >= 2, subtract 10 if diff === 1
+    // Only consider matches with compatible relationship goals.
     if (!me.relationship_goal || !candidate.relationship_goal) continue;
-    const goalDiff = Math.abs(
-      GOAL_ORDER[me.relationship_goal] - GOAL_ORDER[candidate.relationship_goal]
-    );
+    const goalDiff = relationshipGoalDistance(me, candidate);
     if (goalDiff >= 2) continue;
 
-    const baseScore = computeCompatibilityScore(me, candidate);
-    const finalScore =
-      goalDiff === 1 ? Math.max(0, baseScore - 10) : baseScore;
-
-    eligible.push({ candidate, score: finalScore });
+    eligible.push({ candidate, score: computeCompatibilityScore(me, candidate) });
   }
 
   const { data: allocated, error: allocationError } = await adminClient.rpc(

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint src tests scripts --ext .js,.jsx,.ts,.tsx",
     "typecheck": "tsc --noEmit",
-    "test": "npx tsc --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --outDir .tmp-tests tests/matching.test.ts tests/unblur.test.ts && node --test .tmp-tests/tests/*.test.js"
+    "test": "tsc --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --outDir .tmp-tests tests/matching.test.ts tests/unblur.test.ts tests/cashfree.test.ts && node --test .tmp-tests/tests/*.test.js"
   },
   "dependencies": {
     "@livekit/components-react": "^2.9.26",
