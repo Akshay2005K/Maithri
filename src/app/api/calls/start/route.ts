@@ -1,3 +1,4 @@
+import { getCallControls } from "@/lib/callControls";
 import { readRequestAuth } from "@/lib/requestAuth";
 import { NextResponse } from "next/server";
 import { getUnblurStatus } from "@/lib/unblur";
@@ -237,9 +238,11 @@ export async function POST(request: Request) {
       );
     }
 
+    const href = `/api/calls/${callRow.id}`;
     return NextResponse.json(
-      { call: callRow, token: livekitToken, serverUrl },
-      { status: 201, headers: { "Cache-Control": "no-store", Location: `/api/calls/${callRow.id}` } }
+      { call: callRow, token: livekitToken, serverUrl, links: { self: href },
+        actions: getCallControls(callRow.id, callRow.status, false) },
+      { status: 201, headers: { "Cache-Control": "no-store", Location: href } }
     );
   } catch (err) {
     if (err instanceof LiveKitUnavailableError) {

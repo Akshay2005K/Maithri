@@ -56,6 +56,8 @@ export interface PhotoPaths {
 }
 
 export interface SafePartnerProfile {
+  moving_label?: string;
+  distance_label?: string;
   id: string;
   full_name: string;
   age: number;
@@ -80,6 +82,9 @@ export interface DealBreakers {
 }
 
 export interface Profile extends SafePartnerProfile {
+  destination_city?: string | null;
+  move_date?: string | null;
+  share_approximate_distance?: boolean;
   looking_for: string;
   company_domain: string | null;
   college_name: string | null;

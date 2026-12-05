@@ -51,12 +51,28 @@ def sign_in(context, role):
                   or body.get("error_code") or body.get("code") or body.get("error"))
         step = "Sign-in" if "/auth/v1/token?" in response.url else "Online status"
         raise RuntimeError(f"{role}: {step} returned HTTP {response.status}. {detail or ''}")
+    with page.expect_response(lambda r: r.url.endswith("/api/location")
+                              and r.request.method == "POST") as location_event:
+        page.get_by_role("button", name="Enable location", exact=True).click()
+    location_response = location_event.value
+    if not location_response.ok:
+        try:
+            detail = location_response.json().get("error", "")
+        except ValueError:
+            detail = location_response.status_text
+        raise RuntimeError(
+            f"{role}: Location verification returned HTTP {location_response.status}. {detail}"
+        )
     return page
 
 
 def run(browser):
-    caller = sign_in(browser.new_context(), "CALLER")
-    recipient_context = browser.new_context()
+    location_options = {
+        "geolocation": {"latitude": 12.97, "longitude": 77.59},
+        "permissions": ["geolocation"],
+    }
+    caller = sign_in(browser.new_context(**location_options), "CALLER")
+    recipient_context = browser.new_context(**location_options)
     recipient = sign_in(recipient_context, "RECIPIENT")
     caller_name = os.environ["MAITHRI_CALLER_NAME"]
     recipient_name = os.environ["MAITHRI_RECIPIENT_NAME"]

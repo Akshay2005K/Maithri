@@ -1,5 +1,8 @@
 "use client";
 
+import { getEffectivePlan } from "@/lib/entitlements";
+import { cityKey } from "@/lib/location";
+
 import { apiAction } from "@/lib/apiActions";
 import { useRef, useState } from "react";
 import {
@@ -117,7 +120,11 @@ export default function ProfileSettings({
 
   const [gender, setGender] = useState<string | null>(profile.gender);
   const [lookingFor, setLookingFor] = useState(profile.looking_for);
-  const [city, setCity] = useState(profile.city);
+  const city = profile.city;
+  const [destination, setDestination] = useState(profile.destination_city ?? "");
+  const [moveDate, setMoveDate] = useState(profile.move_date ?? "");
+  const [shareDistance, setShareDistance] = useState(profile.share_approximate_distance ?? false);
+  const canSetDestination = getEffectivePlan(profile.plan, profile.plan_expires_at) === "pro";
   const [roleTitle, setRoleTitle] = useState(profile.role_title ?? "");
   const [companyDomain, setCompanyDomain] = useState(
     profile.company_domain ?? ""
@@ -404,6 +411,11 @@ export default function ProfileSettings({
     e.preventDefault();
     setError(null);
 
+    if (!city.trim()) {
+      setError("Enter your city before continuing.");
+      return;
+    }
+
     if (!fullName.trim()) {
       setError("Enter your name before saving.");
       return;
@@ -480,6 +492,11 @@ export default function ProfileSettings({
         gender,
         looking_for: lookingFor,
         city: city.trim(),
+        share_approximate_distance: shareDistance,
+        ...(canSetDestination ? {
+          destination_city: destination.trim() && cityKey(destination) !== cityKey(city) ? destination.trim() : null,
+          move_date: destination.trim() && cityKey(destination) !== cityKey(city) ? moveDate || null : null,
+        } : {}),
         role_title: roleTitle.trim() || null,
         company_domain: companyDomain.trim().toLowerCase() || null,
         college_name: collegeName.trim() || null,
@@ -524,9 +541,6 @@ export default function ProfileSettings({
           <h1 className="text-2xl font-bold text-dusk">Edit profile</h1>
           <p className="mt-1 text-sm font-medium text-ink">
             Signed in as <strong>{profile.full_name}</strong> ({userEmail})
-          </p>
-          <p className="mt-0.5 text-xs text-ink/75">
-            Simulated eLitmus verification
           </p>
         </div>
         <button
@@ -847,19 +861,41 @@ export default function ProfileSettings({
               >
                 City
               </label>
-              <select
+              <input
                 id="prof-city"
+                readOnly
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
                 className="mt-1.5 min-h-[44px] w-full rounded border border-dusk/30 bg-fog px-3 py-2 text-sm text-ink"
-              >
-                <option value="Bengaluru">Bengaluru</option>
-                <option value="Hyderabad">Hyderabad</option>
-                <option value="Pune">Pune</option>
-                <option value="NCR">NCR</option>
-                <option value="Chennai">Chennai</option>
-                <option value="Mumbai">Mumbai</option>
-              </select>
+              />
+            </div>
+
+            <div className="space-y-2 sm:col-span-3">
+              <label className="flex items-center gap-2 text-sm text-ink">
+                <input type="checkbox" checked={shareDistance}
+                  onChange={(event) => setShareDistance(event.target.checked)} />
+                Share approximate distance with matches who also opt in
+              </label>
+              <h3 className="text-sm font-semibold text-dusk">Moving to a new city</h3>
+              {canSetDestination ? (
+                <>
+                  <p className="text-sm text-ink">Get new daily picks in your destination city before your move.</p>
+                  <label className="block text-sm text-ink">
+                    Destination city
+                    <input value={destination} maxLength={100}
+                      placeholder="Leave blank to use your profile city"
+                      onChange={(event) => setDestination(event.target.value)}
+                      className="mt-1 block min-h-[44px] w-full max-w-sm rounded border border-dusk/30 bg-fog px-2" />
+                  </label>
+                  {destination.trim() && cityKey(destination) !== cityKey(city) && (
+                    <label className="block text-sm text-ink">
+                      Planned move date
+                      <input type="date" value={moveDate} required
+                        onChange={(event) => setMoveDate(event.target.value)}
+                        className="ml-2 min-h-[44px] rounded border border-dusk/30 bg-fog px-2" />
+                    </label>
+                  )}
+                </>
+              ) : <p className="text-sm text-ink">Destination city picks are available with Pro.</p>}
             </div>
 
             <div>

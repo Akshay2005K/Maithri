@@ -45,21 +45,14 @@ function UpgradeResultContent() {
         data: { session },
       } = await supabase.auth.getSession();
 
-      let res = session?.access_token
-        ? await apiAction("verifyPayment", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${session.access_token}`,
-            },
-            body: JSON.stringify({ orderId }),
-          })
-        : await apiAction("paymentStatus", { cache: "no-store" }, "?order_id=" + encodeURIComponent(orderId));
-
+      const headers = session?.access_token
+        ? { Authorization: `Bearer ${session.access_token}` }
+        : undefined;
+      let res = await apiAction("paymentOrder", { headers }, "", orderId);
       let body = await res.json().catch(() => ({}));
       const verify = body.actions?.verify;
-      if (!session?.access_token && res.ok && verify?.method === "POST") {
-        res = await fetch(verify.href, { method: "POST", mode: "same-origin", cache: "no-store" });
+      if (res.ok && verify?.method === "POST") {
+        res = await fetch(verify.href, { method: verify.method, headers, mode: "same-origin" });
         body = await res.json().catch(() => ({}));
       }
       if (!res.ok) {

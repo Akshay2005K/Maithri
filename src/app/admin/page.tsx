@@ -22,6 +22,7 @@ type Detail = {
   report: Report;
   profile: { id: string; full_name: string; city: string; role_title: string | null } | null;
   suspended: boolean;
+  controls: Partial<Record<Action, { href: string; method: "POST"; body: { action: Action } }>>;
   actions: {
     id: string; action: Action; reason: string; notice: string | null;
     actor_id: string; created_at: string;
@@ -31,14 +32,12 @@ type Detail = {
 const button = "min-h-11 rounded-lg border border-dusk/25 px-4 py-2 text-sm font-medium hover:bg-dusk/10 disabled:opacity-50";
 const field = "w-full rounded-lg border border-dusk/25 bg-fog px-3 py-2 text-ink";
 
-async function request<T>(query = "", decision?: { id: string; action: Action; reason: string; notice: string }) {
+async function request<T>(query = "", reportId?: string) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error("Sign in with your founder account to continue.");
-  const response = await apiAction(decision ? "moderate" : "moderation", {
-    method: decision ? "POST" : "GET",
-    headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-    body: decision ? JSON.stringify(decision) : undefined,
-  }, query);
+  const response = await apiAction(reportId ? "moderationReport" : "moderation", {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  }, query, reportId);
   const body = await response.json();
   if (!response.ok) throw new Error(body.error || "Moderation is unavailable.");
   return body as T;
@@ -86,7 +85,7 @@ export default function AdminPage() {
     if (!viewer) return;
     let current = true;
     const load = selected
-      ? request<Detail>(`?id=${selected}`).then((result) => { if (current) setDetail(result); })
+      ? request<Detail>("", selected).then((result) => { if (current) setDetail(result); })
       : request<Queue>(`?status=${filter}&page=${page}`).then((result) => {
         if (!current) return;
         setAuthorizedViewer(viewer);
@@ -115,7 +114,18 @@ export default function AdminPage() {
     setError("");
     setFeedback("");
     try {
-      await request<{ ok: boolean }>("", { id: selected, action, reason, notice });
+      const control = detail?.controls[action];
+      if (!control) throw new Error("This decision is no longer available.");
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Sign in with your founder account to continue.");
+      const response = await fetch(control.href, {
+        method: control.method,
+        mode: "same-origin",
+        headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ ...control.body, reason, notice }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Decision could not be saved.");
       setFeedback("Decision saved.");
       setAction("");
       setReason("");
@@ -177,15 +187,9 @@ export default function AdminPage() {
                   <span className="block text-sm font-medium">Moderation action</span>
                   <select className={field} value={action} disabled={saving} required onChange={(event) => setAction(event.target.value as Action | "")}>
                     <option value="">Choose an action</option>
-                    {detail.report.moderation_status !== "resolved" && (
-                      <>
-                        {detail.report.moderation_status === "open" && <option value="review">{ACTIONS.review}</option>}
-                        <option value="dismiss">{ACTIONS.dismiss}</option>
-                        <option value="warn">{ACTIONS.warn}</option>
-                        <option value="suspend">{ACTIONS.suspend}</option>
-                      </>
-                    )}
-                    {detail.suspended && <option value="restore">{ACTIONS.restore}</option>}
+                    {(Object.keys(ACTIONS) as Action[]).filter((option) => detail.controls[option]).map((option) => (
+                      <option value={option} key={option}>{ACTIONS[option]}</option>
+                    ))}
                   </select>
                 </label>
                 {action && (

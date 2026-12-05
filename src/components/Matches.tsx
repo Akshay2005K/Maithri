@@ -1,6 +1,7 @@
 "use client";
 
 import { apiAction } from "@/lib/apiActions";
+import { changeMatch } from "@/lib/matchActions";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -13,12 +14,15 @@ import {
   getDisplayedAge,
   getProfileDetailChips,
 } from "@/lib/profileOptions";
+import type { VerifiedLocation } from "@/lib/location";
 import type { MatchWithProfile } from "@/lib/matching";
 import { getUnblurStatus, type UnblurStatus } from "@/lib/unblur";
 import { getEffectivePlan, getEntitlements } from "@/lib/entitlements";
 import WavePair from "@/components/WavePair";
 
 interface MatchesProps {
+  location: VerifiedLocation;
+  onLocationRequired: () => void;
   profile: Profile;
   onEditProfile: () => void;
   onOpenChat: (match: MatchWithProfile) => void;
@@ -31,6 +35,8 @@ interface LastMessagePreview {
 }
 
 export default function Matches({
+  location,
+  onLocationRequired,
   profile,
   onEditProfile,
   onOpenChat,
@@ -105,15 +111,21 @@ export default function Matches({
 
         const res = await apiAction("allocateMatches", {
           method: "POST",
+          body: JSON.stringify({ locationToken: location.token }),
           headers: {
+            "Content-Type": "application/json",
             Authorization: `Bearer ${session.access_token}`,
           },
         });
         const result = await res.json();
+        if (!active) return;
+        if (res.status === 403 && result.code === "LOCATION_REQUIRED") {
+          onLocationRequired();
+          return;
+        }
         if (!res.ok) {
           throw new Error(result.error || "Failed to load matches.");
         }
-        if (!active) return;
 
         const todays = result.todaysMatches as MatchWithProfile[];
         const earlier = result.earlierMatches as MatchWithProfile[];
@@ -162,7 +174,7 @@ export default function Matches({
     return () => {
       active = false;
     };
-  }, [profile, refreshVersion]);
+  }, [profile, location, onLocationRequired, refreshVersion]);
 
   async function handleMatchAction(
     matchId: string,
@@ -178,14 +190,7 @@ export default function Matches({
     const targetInEarlier = earlierMatches.find((m) => m.matchId === matchId);
     const targetItem = targetInToday ?? targetInEarlier;
 
-    const res = await apiAction("matchAction", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({ matchId, action }),
-    });
+    const res = await changeMatch(matchId, action, session.access_token);
     const body = await res.json().catch(() => ({}));
 
     if (res.status === 409 && body.code === "PASS_HAS_MESSAGES") {
@@ -272,14 +277,7 @@ export default function Matches({
     } = await supabase.auth.getSession();
     if (!session?.access_token) return;
 
-    const res = await apiAction("matchAction", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({ matchId: match.matchId, action: "clear" }),
-    });
+    const res = await changeMatch(match.matchId, "clear", session.access_token);
 
     if (res.ok) {
       setRefreshVersion((version) => version + 1);
@@ -561,14 +559,13 @@ function MatchRow({
           </div>
 
           <div className="flex flex-wrap gap-2">
+            {partner.moving_label && <span className="text-xs font-medium text-dusk">{partner.moving_label}</span>}
+            {partner.distance_label && <span className="text-xs text-ink/80">{partner.distance_label}</span>}
             {item.unmatchedByPartner && (
               <span className="inline-block rounded border border-marigold bg-marigold/25 px-2 py-0.5 text-xs font-semibold text-ink">
                 Unmatched
               </span>
             )}
-            <span className="inline-block rounded border border-marigold bg-marigold/20 px-2 py-0.5 text-xs font-medium text-ink">
-              Simulated eLitmus verification
-            </span>
             {getRelationshipGoalLabel(partner.relationship_goal) && (
               <span className="inline-block rounded border border-teal/50 bg-teal/15 px-2 py-0.5 text-xs font-medium text-ink">
                 {getRelationshipGoalLabel(partner.relationship_goal)}

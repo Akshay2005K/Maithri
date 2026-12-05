@@ -57,6 +57,15 @@ export default function PrivacyPage() {
                 acceptance (<code>house_rules_accepted_at</code>).
               </li>
               <li>
+                <strong>Device location and destination city.</strong> Maithri checks
+                your current city before opening matches. Maithri sends browser coordinates to
+                Geoapify to identify the city. With approximate distance
+                sharing enabled, Maithri stores one rounded location and uses it for
+                up to 24 hours. Matches who also share distance see a rounded distance
+                label. Turning sharing off removes your stored location. Pro members
+                can share a destination city and planned move month on their match cards.
+              </li>
+              <li>
                 <strong>Self-declared work, plan, and Privacy Shield fields:</strong>{" "}
                 batch year, role title, self-declared company domain, college
                 name, your two Privacy Shield toggles, and your current

@@ -1,3 +1,4 @@
+import { getCallControls } from "@/lib/callControls";
 import { readRequestAuth } from "@/lib/requestAuth";
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
@@ -81,7 +82,8 @@ export async function endActiveMatchCalls(
 
 export async function handleCallRespondAction(
   request: Request,
-  forcedAction?: "accept" | "decline" | "end"
+  forcedAction?: "accept" | "decline" | "end",
+  resourceId?: string
 ): Promise<NextResponse> {
   try {
     const credentials = readRequestAuth(request, {
@@ -89,11 +91,13 @@ export async function handleCallRespondAction(
     });
     if (!credentials.ok) return credentials.response;
 
-    const body = await request.json().catch(() => ({}));
-    const callId = typeof body.callId === "string" ? body.callId.trim() : "";
+    const body = (await request.json().catch(() => null)) ?? {};
+    const callId = resourceId ?? (typeof body.callId === "string" ? body.callId.trim() : "");
     const action =
       forcedAction ??
-      (typeof body.action === "string" ? body.action.trim() : "");
+      (resourceId
+        ? ({ active: "accept", declined: "decline", ended: "end" } as const)[body.status as "active" | "declined" | "ended"] ?? ""
+        : (typeof body.action === "string" ? body.action.trim() : ""));
 
     if (!callId || !ALLOWED_ACTIONS.has(action)) {
       return NextResponse.json(
@@ -210,7 +214,8 @@ export async function handleCallRespondAction(
       }
 
       return NextResponse.json(
-        { call: updated, token: livekitToken, serverUrl },
+        { call: updated, token: livekitToken, serverUrl,
+          links: { self: `/api/calls/${callId}` }, actions: getCallControls(callId, updated.status, true) },
         { headers: { "Cache-Control": "no-store" } }
       );
     }
@@ -244,7 +249,13 @@ export async function handleCallRespondAction(
       return NextResponse.json({ call: updated });
     }
 
-    // action === "end"
+    if (callRow.status === "ended") {
+      return NextResponse.json({ call: callRow });
+    }
+    if (callRow.status !== "ringing" && callRow.status !== "active") {
+      return NextResponse.json({ error: "This call has already finished." }, { status: 409 });
+    }
+
     const { data: updated, error: updateErr } = await supabaseAdmin
       .from("calls")
       .update({
@@ -252,13 +263,15 @@ export async function handleCallRespondAction(
         ended_at: new Date().toISOString(),
       })
       .eq("id", callId)
+      .in("status", ["ringing", "active"])
       .select("*")
-      .single();
+      .maybeSingle();
 
     if (updateErr) {
       return NextResponse.json({ error: updateErr.message }, { status: 500 });
     }
 
+    if (!updated) return NextResponse.json({ error: "The call state changed." }, { status: 409 });
     await deleteLiveKitRoom(callRow.room_name);
     return NextResponse.json({ call: updated });
   } catch (err) {

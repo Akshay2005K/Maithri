@@ -1,6 +1,7 @@
 "use client";
 
 import { apiAction } from "@/lib/apiActions";
+import { changeMatch } from "@/lib/matchActions";
 import { useState } from "react";
 import {
   supabase,
@@ -309,7 +310,7 @@ export default function Chat({
       return;
     }
 
-    const res = await apiAction("block", {
+    const res = await apiAction("createReport", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -347,14 +348,7 @@ export default function Chat({
       return;
     }
 
-    const res = await apiAction("matchAction", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({ matchId, action: "unmatch", reason }),
-    });
+    const res = await changeMatch(matchId, "unmatch", session.access_token, reason);
 
     const body = await res.json().catch(() => ({}));
     setUnmatching(false);
@@ -382,14 +376,7 @@ export default function Chat({
       return;
     }
 
-    const res = await apiAction("matchAction", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({ matchId, action: "pass" }),
-    });
+    const res = await changeMatch(matchId, "pass", session.access_token);
 
     const body = await res.json().catch(() => ({}));
     setPassing(false);
@@ -425,14 +412,7 @@ export default function Chat({
       return;
     }
 
-    const res = await apiAction("matchAction", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({ matchId, action: "dismiss_unmatched" }),
-    });
+    const res = await changeMatch(matchId, "dismiss_unmatched", session.access_token);
 
     const body = await res.json().catch(() => ({}));
     setUnmatching(false);
@@ -605,9 +585,6 @@ export default function Chat({
                   {partner.batch}
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  <span className="inline-block rounded border border-marigold bg-marigold/20 px-2 py-0.5 text-xs font-medium text-ink">
-                    Simulated eLitmus verification
-                  </span>
                   {getRelationshipGoalLabel(partner.relationship_goal) && (
                     <span className="inline-block rounded border border-teal/50 bg-teal/15 px-2 py-0.5 text-xs font-medium text-ink">
                       {getRelationshipGoalLabel(partner.relationship_goal)}

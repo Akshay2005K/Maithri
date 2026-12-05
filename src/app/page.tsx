@@ -1,7 +1,7 @@
 "use client";
 
 import { apiAction } from "@/lib/apiActions";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
@@ -17,6 +17,9 @@ import AuthForm from "@/components/AuthForm";
 import BrandMark from "@/components/BrandMark";
 import Onboarding from "@/components/Onboarding";
 import Quiz from "@/components/Quiz";
+import EnableLocation from "@/components/EnableLocation";
+import type { VerifiedLocation } from "@/lib/location";
+import { clearLocationCheck, restoreLocationCheck, saveLocationCheck } from "@/lib/locationSession";
 import Matches from "@/components/Matches";
 import Chat from "@/components/Chat";
 import ProfileSettings from "@/components/ProfileSettings";
@@ -36,6 +39,11 @@ function isQuizComplete(profile: Profile | null): boolean {
 export default function HomePage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
+  const [location, setLocation] = useState<VerifiedLocation | null>(null);
+  const resetLocation = useCallback(() => {
+    clearLocationCheck();
+    setLocation(null);
+  }, []);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [showProfileView, setShowProfileView] = useState(false);
@@ -88,6 +96,8 @@ export default function HomePage() {
       const checkFounder = event === "SIGNED_IN";
       previousUserId = userId;
       const version = ++authVersion;
+      if (userId) setLocation(restoreLocationCheck(userId));
+      else resetLocation();
       setUser(confirmedUser);
       if (confirmedUser && session) {
         setLoading(true);
@@ -107,7 +117,7 @@ export default function HomePage() {
       authVersion++;
       subscription.unsubscribe();
     };
-  }, [router]);
+  }, [router, resetLocation]);
 
   async function loadProfile(userId: string, isCurrent = () => true) {
     setLoading(true);
@@ -168,7 +178,7 @@ export default function HomePage() {
     }
 
     const res = await apiAction("deleteAccount", {
-      method: "POST",
+      method: "DELETE",
       headers: {
         Authorization: `Bearer ${session.access_token}`,
       },
@@ -344,11 +354,19 @@ export default function HomePage() {
       <main className="mx-auto w-full max-w-[1100px] px-4 py-8 text-left sm:px-6">
         {!user ? (
           <AuthForm />
+        ) : !location ? (
+          <EnableLocation key={user.id} userId={user.id} savedCity={profile?.city ?? null}
+            onEnabled={(verified) => {
+              setProfile((current) => current ? { ...current, city: verified.city } : current);
+              saveLocationCheck(user.id, verified);
+              setLocation(verified);
+            }} />
         ) : needsOnboarding ? (
           <Onboarding
             userId={user.id}
             userEmail={user.email ?? ""}
             existingProfile={profile}
+            verifiedCity={location.city}
             houseRulesAcceptedAt={pendingHouseRulesAt}
             onComplete={(saved) => setProfile(saved)}
             onSignOut={handleSignOut}
@@ -391,6 +409,8 @@ export default function HomePage() {
           />
         ) : (
           <Matches
+            location={location}
+            onLocationRequired={resetLocation}
             profile={profile}
             onEditProfile={() => setShowProfileView(true)}
             onOpenChat={(match) => setActiveChat(match)}
@@ -398,7 +418,7 @@ export default function HomePage() {
           />
         )}
 
-        {needsHouseRules && (
+        {location && needsHouseRules && (
           <HouseRulesModal
             onAgree={handleAcceptHouseRules}
             onSignOut={handleSignOut}

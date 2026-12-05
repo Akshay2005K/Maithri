@@ -105,7 +105,7 @@ export default function SettingsPage() {
             href="/"
             className="inline-flex min-h-[44px] items-center rounded border border-dusk/25 bg-fog px-4 text-sm font-medium text-dusk hover:bg-dusk/10"
           >
-            Back to home
+            Back to matches
           </Link>
         </div>
       </header>

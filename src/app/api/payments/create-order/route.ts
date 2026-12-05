@@ -130,13 +130,14 @@ export async function POST(request: Request) {
       );
     }
 
+    const href = "/api/payment-orders/" + encodeURIComponent(cfOrder.orderId);
     return NextResponse.json(
       {
         orderId: cfOrder.orderId,
         paymentSessionId: cfOrder.paymentSessionId,
-        links: { status: "/api/payments/status?order_id=" + encodeURIComponent(cfOrder.orderId) },
+        links: { self: href },
       },
-      { status: 201, headers: { "Cache-Control": "no-store", Location: "/api/payments/status?order_id=" + encodeURIComponent(cfOrder.orderId) } }
+      { status: 201, headers: { "Cache-Control": "no-store", Location: href } }
     );
   } catch (err) {
     if (err instanceof CashfreeSandboxError) {

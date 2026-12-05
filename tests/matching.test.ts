@@ -9,6 +9,40 @@ import {
 } from "../src/lib/matching";
 import { isOwnedMediaPath } from "../src/lib/profileMediaServer";
 
+import { approximateDistanceLabel, cityKey, readApproximateLocation } from "../src/lib/location";
+
+import { getCallControls } from "../src/lib/callControls";
+
+it("advertises call transitions for the participant and current state", () => {
+  const href = "/api/calls/example";
+  assert.deepEqual(Object.keys(getCallControls("example", "ringing", true)), ["accept", "decline"]);
+  assert.deepEqual(getCallControls("example", "ringing", false), {
+    end: { href, method: "PATCH", contentType: "application/merge-patch+json", body: { status: "ended" } },
+  });
+  assert.deepEqual(Object.keys(getCallControls("example", "active", true)), ["end"]);
+  assert.deepEqual(getCallControls("example", "declined", false), {});
+});
+
+it("matches current and legacy city names", () => {
+  assert.equal(cityKey(" Mysore "), cityKey("Mysuru"));
+  assert.equal(cityKey("Bangalore"), cityKey("Bengaluru"));
+  assert.notEqual(cityKey("Mysuru"), cityKey("Bengaluru"));
+});
+
+it("rejects invalid device coordinates and reduces their precision", () => {
+  assert.equal(readApproximateLocation(null), null);
+  assert.equal(readApproximateLocation({ latitude: 91, longitude: 77 }), null);
+  assert.equal(readApproximateLocation({ latitude: 12, longitude: Infinity }), null);
+  assert.deepEqual(readApproximateLocation({ latitude: 12.9716, longitude: 77.5946 }),
+    { latitude: 12.98, longitude: 77.6 });
+});
+
+it("shows rounded distances and a minimum distance band", () => {
+  const origin = { latitude: 0, longitude: 0 };
+  assert.equal(approximateDistanceLabel(origin, origin), "Within about 5 km");
+  assert.equal(approximateDistanceLabel(origin, { latitude: 0, longitude: 0.09 }), "About 10 km away");
+});
+
 it("changes the match date at midnight in India", () => {
   assert.equal(getMatchDate(new Date("2026-11-27T18:29:59Z")), "2026-11-27");
   assert.equal(getMatchDate(new Date("2026-11-27T18:30:00Z")), "2026-11-28");
