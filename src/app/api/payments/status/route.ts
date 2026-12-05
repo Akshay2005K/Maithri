@@ -9,7 +9,7 @@ import {
 // Public read-only status check keyed by unguessable 96-bit order_id so
 // cross-device QR payments (e.g. phone browser without a session) can display
 // the server-verified status without exposing any PII.
-export async function GET(request: Request) {
+async function orderStatus(request: Request, verify: boolean) {
   try {
     getCashfreeSandboxConfig();
 
@@ -24,6 +24,20 @@ export async function GET(request: Request) {
     }
 
     const supabaseAdmin = getSupabaseAdmin();
+    if (!verify) {
+      const { data, error } = await supabaseAdmin.from("payments")
+        .select("status, plan").eq("cashfree_order_id", orderId).maybeSingle();
+      if (error) return NextResponse.json({ error: "Could not read order." }, { status: 500 });
+      if (!data) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+      return NextResponse.json({
+        status: data.status === "created" ? "pending" : data.status,
+        plan: data.plan,
+        actions: data.status === "created" ? {
+          verify: { method: "POST", href: "/api/payments/status?order_id=" + orderId }
+        } : {}
+      }, { headers: { "Cache-Control": "no-store" } });
+    }
+
     const result = await verifyAndApplyCashfreeOrder(supabaseAdmin, orderId);
 
     if (!result.ok) {
@@ -49,4 +63,12 @@ export async function GET(request: Request) {
       { status: 500 }
     );
   }
+}
+
+export function GET(request: Request) {
+  return orderStatus(request, false);
+}
+
+export function POST(request: Request) {
+  return orderStatus(request, true);
 }

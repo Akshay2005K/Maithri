@@ -239,7 +239,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(
       { call: callRow, token: livekitToken, serverUrl },
-      { headers: { "Cache-Control": "no-store" } }
+      { status: 201, headers: { "Cache-Control": "no-store", Location: `/api/calls/${callRow.id}` } }
     );
   } catch (err) {
     if (err instanceof LiveKitUnavailableError) {

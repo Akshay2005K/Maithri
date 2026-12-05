@@ -1,5 +1,6 @@
 "use client";
 
+import { apiAction } from "@/lib/apiActions";
 import { useEffect, useState } from "react";
 import AuthForm from "@/components/AuthForm";
 import { supabase } from "@/lib/supabase";
@@ -33,11 +34,11 @@ const field = "w-full rounded-lg border border-dusk/25 bg-fog px-3 py-2 text-ink
 async function request<T>(query = "", decision?: { id: string; action: Action; reason: string; notice: string }) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error("Sign in with your founder account to continue.");
-  const response = await fetch(`/api/moderation${query}`, {
+  const response = await apiAction(decision ? "moderate" : "moderation", {
     method: decision ? "POST" : "GET",
     headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
     body: decision ? JSON.stringify(decision) : undefined,
-  });
+  }, query);
   const body = await response.json();
   if (!response.ok) throw new Error(body.error || "Moderation is unavailable.");
   return body as T;

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiAction } from "@/lib/apiActions";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
@@ -28,7 +29,7 @@ export default function ModerationNotice() {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user.id !== userId) return;
-        const response = await fetch("/api/moderation/status", {
+        const response = await apiAction("moderationStatus", {
           headers: { Authorization: `Bearer ${session.access_token}` },
           signal: AbortSignal.timeout(10000),
         });

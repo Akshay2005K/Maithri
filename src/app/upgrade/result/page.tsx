@@ -1,5 +1,6 @@
 "use client";
 
+import { apiAction } from "@/lib/apiActions";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
@@ -44,8 +45,8 @@ function UpgradeResultContent() {
         data: { session },
       } = await supabase.auth.getSession();
 
-      const res = session?.access_token
-        ? await fetch("/api/payments/verify", {
+      let res = session?.access_token
+        ? await apiAction("verifyPayment", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -53,12 +54,14 @@ function UpgradeResultContent() {
             },
             body: JSON.stringify({ orderId }),
           })
-        : await fetch(
-            `/api/payments/status?order_id=${encodeURIComponent(orderId)}`,
-            { cache: "no-store" }
-          );
+        : await apiAction("paymentStatus", { cache: "no-store" }, "?order_id=" + encodeURIComponent(orderId));
 
-      const body = await res.json().catch(() => ({}));
+      let body = await res.json().catch(() => ({}));
+      const verify = body.actions?.verify;
+      if (!session?.access_token && res.ok && verify?.method === "POST") {
+        res = await fetch(verify.href, { method: "POST", mode: "same-origin", cache: "no-store" });
+        body = await res.json().catch(() => ({}));
+      }
       if (!res.ok) {
         setState("error");
         setMessage(body.error || "Could not verify payment.");

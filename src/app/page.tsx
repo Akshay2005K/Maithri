@@ -1,5 +1,6 @@
 "use client";
 
+import { apiAction } from "@/lib/apiActions";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -62,10 +63,10 @@ export default function HomePage() {
 
     async function loadSignedInUser(userId: string, token: string, checkFounder: boolean, version: number) {
       if (checkFounder) {
-        const access = await fetch("/api/moderation?access=1", {
+        const access = await apiAction("moderation", {
           headers: { Authorization: `Bearer ${token}` },
           signal: AbortSignal.timeout(5000),
-        }).catch(() => null);
+        }, "?access=1").catch(() => null);
         if (version !== authVersion) return;
         if (access?.ok) {
           router.replace("/admin");
@@ -166,7 +167,7 @@ export default function HomePage() {
       return;
     }
 
-    const res = await fetch("/api/delete-account", {
+    const res = await apiAction("deleteAccount", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${session.access_token}`,

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiAction } from "@/lib/apiActions";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -102,7 +103,7 @@ export default function Matches({
           throw new Error("No active session found. Sign in again.");
         }
 
-        const res = await fetch("/api/matches", {
+        const res = await apiAction("allocateMatches", {
           method: "POST",
           headers: {
             Authorization: `Bearer ${session.access_token}`,
@@ -177,7 +178,7 @@ export default function Matches({
     const targetInEarlier = earlierMatches.find((m) => m.matchId === matchId);
     const targetItem = targetInToday ?? targetInEarlier;
 
-    const res = await fetch("/api/match-action", {
+    const res = await apiAction("matchAction", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -271,7 +272,7 @@ export default function Matches({
     } = await supabase.auth.getSession();
     if (!session?.access_token) return;
 
-    const res = await fetch("/api/match-action", {
+    const res = await apiAction("matchAction", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

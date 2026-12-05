@@ -77,7 +77,7 @@ def run(browser):
     # Conversation history loads after the chat controls appear.
     expect(caller.get_by_text(re.compile(r"^Level [23] \(")).first).to_be_attached(timeout=20000)
     try:
-        with caller.expect_response(lambda r: r.url.endswith("/api/calls/start")) as started:
+        with caller.expect_response(lambda r: r.url.endswith("/api/calls")) as started:
             voice.click()
     except BrowserTimeout:
         raise RuntimeError("CALLER: No call-start response after clicking Voice call.") from None
@@ -88,6 +88,9 @@ def run(browser):
         except ValueError:
             reason = response.status_text
         raise RuntimeError(f"CALLER: Call start returned HTTP {response.status}. {reason}")
+    assert response.status == 201
+    call_id = response.json()["call"]["id"]
+    assert response.headers["location"] == f"/api/calls/{call_id}"
     prompt = recipient.get_by_role("region", name="Maithri call")
     expect(prompt).to_contain_text("Incoming voice call", timeout=20000)
     expect(prompt).to_contain_text(caller_name.split()[0])
@@ -102,7 +105,7 @@ def run(browser):
     caller.wait_for_timeout(40000)
     with caller.expect_response(presence, timeout=20000):
         caller.bring_to_front()
-    with caller.expect_response(lambda r: r.url.endswith("/api/calls/start")) as attempt:
+    with caller.expect_response(lambda r: r.url.endswith("/api/calls")) as attempt:
         voice.click()
     assert attempt.value.status == 409
     assert "Both people need to be online" in attempt.value.json()["error"]
