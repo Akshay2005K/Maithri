@@ -51,7 +51,18 @@ def sign_in(context, role):
                   or body.get("error_code") or body.get("code") or body.get("error"))
         step = "Sign-in" if "/auth/v1/token?" in response.url else "Online status"
         raise RuntimeError(f"{role}: {step} returned HTTP {response.status}. {detail or ''}")
-    page.get_by_role("button", name="Enable location", exact=True).click()
+    with page.expect_response(lambda r: r.url.endswith("/api/location")
+                              and r.request.method == "POST") as location_event:
+        page.get_by_role("button", name="Enable location", exact=True).click()
+    location_response = location_event.value
+    if not location_response.ok:
+        try:
+            detail = location_response.json().get("error", "")
+        except ValueError:
+            detail = location_response.status_text
+        raise RuntimeError(
+            f"{role}: Location verification returned HTTP {location_response.status}. {detail}"
+        )
     return page
 
 

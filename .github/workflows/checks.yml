@@ -76,7 +76,8 @@ jobs:
           MAITHRI_PLAYWRIGHT_CHROMIUM: "1"
         run: |
           docker run -d --name maithri-livekit -p 127.0.0.1:7880:7880 livekit/livekit-server:v1.8.4 --dev --bind 0.0.0.0
-          npm run dev > /tmp/maithri-next.log 2>&1 &
+          GEOAPIFY_API_KEY=local-ci-fixture NODE_OPTIONS="--require=$PWD/tests/geoapify_smoke_fixture.cjs" \
+            npm run dev > /tmp/maithri-next.log 2>&1 &
           trap 'cat /tmp/maithri-next.log; docker logs maithri-livekit' EXIT
           curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused "$MAITHRI_URL" -o /dev/null
           curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:7880/ -o /dev/null
