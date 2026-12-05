@@ -1,5 +1,6 @@
 "use client";
 
+import { apiAction } from "@/lib/apiActions";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
@@ -22,9 +23,9 @@ export default function PlanClient({ token }: { token: string }) {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`/api/plan/${encodeURIComponent(token)}`, {
+        const res = await apiAction("meetup", {
           cache: "no-store",
-        });
+        }, "", token);
         const body = await res.json().catch(() => ({}));
         if (!active) return;
 

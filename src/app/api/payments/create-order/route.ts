@@ -134,8 +134,9 @@ export async function POST(request: Request) {
       {
         orderId: cfOrder.orderId,
         paymentSessionId: cfOrder.paymentSessionId,
+        links: { status: "/api/payments/status?order_id=" + encodeURIComponent(cfOrder.orderId) },
       },
-      { headers: { "Cache-Control": "no-store" } }
+      { status: 201, headers: { "Cache-Control": "no-store", Location: "/api/payments/status?order_id=" + encodeURIComponent(cfOrder.orderId) } }
     );
   } catch (err) {
     if (err instanceof CashfreeSandboxError) {

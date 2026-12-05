@@ -1,5 +1,6 @@
 "use client";
 
+import { apiAction } from "@/lib/apiActions";
 import { useState } from "react";
 import {
   supabase,
@@ -308,7 +309,7 @@ export default function Chat({
       return;
     }
 
-    const res = await fetch("/api/block", {
+    const res = await apiAction("block", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -346,7 +347,7 @@ export default function Chat({
       return;
     }
 
-    const res = await fetch("/api/match-action", {
+    const res = await apiAction("matchAction", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -381,7 +382,7 @@ export default function Chat({
       return;
     }
 
-    const res = await fetch("/api/match-action", {
+    const res = await apiAction("matchAction", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -424,7 +425,7 @@ export default function Chat({
       return;
     }
 
-    const res = await fetch("/api/match-action", {
+    const res = await apiAction("matchAction", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

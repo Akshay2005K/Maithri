@@ -1,5 +1,6 @@
 "use client";
 
+import { apiAction } from "@/lib/apiActions";
 import { useEffect, useState } from "react";
 import {
   ConnectionState,
@@ -249,7 +250,7 @@ export default function CallPanel({
       return;
     }
     let cancelled = false;
-    fetch("/api/calls/config")
+    apiAction("callConfig")
       .then((res) => res.json())
       .then((data) => {
         if (!cancelled) {
@@ -340,7 +341,7 @@ export default function CallPanel({
       } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error("Sign in again to call.");
 
-      const res = await fetch("/api/calls/start", {
+      const res = await apiAction("startCall", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -391,14 +392,7 @@ export default function CallPanel({
       } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error("Sign in again.");
 
-      const endpoint =
-        action === "accept"
-          ? "/api/calls/accept"
-          : action === "decline"
-            ? "/api/calls/decline"
-            : "/api/calls/end";
-
-      const res = await fetch(endpoint, {
+      const res = await apiAction(action, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

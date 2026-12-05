@@ -6,6 +6,17 @@ An intentional dating web application built for the **eLitmus Software Developer
 
 Open the [live Maithri site](https://maithri-app.vercel.app/) while signed out and select **Try the demo**. The 24-second illustrated walkthrough shows daily curated picks, WavePair compatibility, and how photos become clearer as two people chat. It uses sample profiles and includes on-screen captions. You can pause, replay, or close the video without signing in.
 
+### REST architecture
+
+The browser discovers Maithri's HTTP actions through `GET /api`. Each named action supplies a URL and method. A pending public payment-status response also supplies a verification action. Reading the status only reads stored data; posting the verification checks Cashfree and can apply a confirmed payment.
+
+- **Client and server:** React renders the interface. Route handlers enforce application rules and delegate to database and provider services.
+- **Stateless requests:** Protected requests carry their own bearer token. Calls, orders and memberships persist as database resources between requests.
+- **Cacheability:** The public API directory advertises five minutes of freshness. Member and payment API responses use a no-store policy.
+- **Layered system:** The same HTTP contract works through Vercel and intermediaries. Storage and payment-provider calls sit behind their respective service interfaces.
+- **Uniform interface:** Clients follow named controls, send HTTP methods and receive JSON and HTTP statuses. Successful order and call creation returns 201 and a Location identifying the resource. Existing action URLs remain available to older clients.
+- **Code on demand:** The browser downloads Maithri's JavaScript application from Next.js. This optional REST constraint is fulfilled by the web frontend; JSON API responses carry data and controls.
+
 ---
 
 ## 1. Product Thesis & Scope and Disclosures

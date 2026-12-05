@@ -1,5 +1,6 @@
 "use client";
 
+import { apiAction } from "@/lib/apiActions";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
@@ -131,7 +132,7 @@ export default function UpgradePage() {
         throw new Error("Sign in again to continue to checkout.");
       }
 
-      const res = await fetch("/api/payments/create-order", {
+      const res = await apiAction("createOrder", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

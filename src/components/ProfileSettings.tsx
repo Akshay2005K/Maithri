@@ -1,5 +1,6 @@
 "use client";
 
+import { apiAction } from "@/lib/apiActions";
 import { useRef, useState } from "react";
 import {
   supabase,
@@ -253,7 +254,7 @@ export default function ProfileSettings({
       fd.append("blur2", blur2Blob, "blur2.webp");
       fd.append("blur1", blur1Blob, "blur1.webp");
 
-      const res = await fetch("/api/media/upload", {
+      const res = await apiAction("uploadMedia", {
         method: "POST",
         headers: { Authorization: `Bearer ${session.access_token}` },
         body: fd,
@@ -283,10 +284,10 @@ export default function ProfileSettings({
       } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error("Sign in again.");
 
-      const res = await fetch(`/api/media/upload?kind=${kind}`, {
+      const res = await apiAction("removeMedia", {
         method: "DELETE",
         headers: { Authorization: `Bearer ${session.access_token}` },
-      });
+      }, "?kind=" + encodeURIComponent(kind));
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || "Remove failed.");
 
@@ -318,7 +319,7 @@ export default function ProfileSettings({
       fd.append("kind", "voice");
       fd.append("audio", blob, "voice-intro.webm");
 
-      const res = await fetch("/api/media/upload", {
+      const res = await apiAction("uploadMedia", {
         method: "POST",
         headers: { Authorization: `Bearer ${session.access_token}` },
         body: fd,

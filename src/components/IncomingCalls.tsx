@@ -1,5 +1,6 @@
 "use client";
 
+import { apiAction } from "@/lib/apiActions";
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import CallPanel, { type CallRow } from "@/components/CallPanel";
@@ -36,7 +37,7 @@ export default function IncomingCalls() {
     let refreshQueued = false;
 
     function send(id: string, leaving = false) {
-      return fetch("/api/calls/presence", {
+      return apiAction("presence", {
         method: "POST",
         keepalive: leaving,
         signal: leaving ? undefined : AbortSignal.timeout(7000),
