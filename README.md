@@ -8,14 +8,14 @@ Open the [live Maithri site](https://maithri-app.vercel.app/) while signed out a
 
 ### REST architecture
 
-The browser discovers Maithri's HTTP actions through `GET /api`. Each named action supplies a URL and method. A pending public payment-status response also supplies a verification action. Reading the status only reads stored data; posting the verification checks Cashfree and can apply a confirmed payment.
+The browser discovers Maithri's HTTP resources through `GET /api`. Call and match representations advertise the state changes available to the viewer. A pending payment order advertises its verification collection, and a moderation report advertises the decisions available to the founder. The browser follows those controls. A payment-order read returns stored data, and creating a verification checks Cashfree and applies any confirmed payment.
 
 - **Client and server:** React renders the interface. Route handlers enforce application rules and delegate to database and provider services.
 - **Stateless requests:** Protected requests carry their own bearer token. Calls, orders and memberships persist as database resources between requests.
 - **Cacheability:** The public API directory advertises five minutes of freshness. Member and payment API responses use a no-store policy.
 - **Layered system:** The same HTTP contract works through Vercel and intermediaries. Storage and payment-provider calls sit behind their respective service interfaces.
-- **Uniform interface:** Clients follow named controls, send HTTP methods and receive JSON and HTTP statuses. Successful order and call creation returns 201 and a Location identifying the resource. Existing action URLs remain available to older clients.
-- **Code on demand:** The browser downloads Maithri's JavaScript application from Next.js. This optional REST constraint is fulfilled by the web frontend; JSON API responses carry data and controls.
+- **Uniform interface:** Clients follow named controls, send HTTP methods and receive JSON and HTTP statuses. Order and call creation return `201 Created` with a `Location` header. Account deletion uses `DELETE /api/account`. Existing action URLs remain available to older clients.
+- **Code on demand:** Code on demand is optional in REST. Maithri serves its browser application separately from JSON resource representations.
 
 ---
 
@@ -127,7 +127,7 @@ The server filters for mutual preferences, location, relationship goals, bidirec
    - **Level 2 (`blur-md`):** Both participants have written at least 1 valid message, and `validCount < 3` (e.g., 1 message from each person = 2 total).
    - **Level 3 (`blur-none`):** Both participants have written AND `validCount >= 3`.
 3. **Live Sync & Read Receipts:** `Chat.tsx` subscribes to Supabase Realtime (`postgres_changes`) for instant messages, read receipts (`Sent` / `Seen`), and live unmatch closure, with a 15-second fallback poll and a manual **Refresh messages** button. Database permissions limit a recipient's message update to the read timestamp.
-4. **Unified Pass & Unmatch (`Matches.tsx`, `Chat.tsx`, `/api/match-action`):**
+4. **Unified Pass & Unmatch (`Matches.tsx`, `Chat.tsx`, `PATCH /api/matches/{id}`):**
    - **Pass (zero messages only):** Available on match cards and in chat when no messages exist. Quietly removes the match for both people (with a 6-second `"Passed. Undo"` toast on cards) and prevents future re-matching. If a message arrives before Pass completes, the API returns `409` and prompts the user to open chat to unmatch.
    - **Unmatch (once messages exist):** Available only inside Chat once at least one message exists. Requires choosing one of four fixed polite closure messages, hides the match for the user who unmatched, and notifies the other person (`"Unmatched"`, `"This match has ended."`, read-only chat history, and a `"Remove from my list"` button).
 5. **Report & Block:** Clicking **Report and block** lets the user select a reason. The server verifies match membership and the reported partner before recording the report and ending any active call. Each reporter can submit at most 10 reports in a rolling hour. Blocking removes the pair from each other's matches and prevents further messages and calls.
@@ -143,7 +143,7 @@ The server filters for mutual preferences, location, relationship goals, bidirec
 - **Three Tiers (`profiles.plan`):**
   - **Free (₹0/month):** Curated daily matches (5/day) and text messaging (4+ words).
   - **Plus (₹199/month):** 7 curated daily matches/day, text messaging, **voice calls** (unlocked at unblur Level 2+), and **match reasons**.
-  - **Pro (₹349/month):** 10 curated daily matches/day, text messaging, **voice calls** (Level 2+), **video calls** (unlocked at unblur Level 3), and **match reasons**.
+  - **Pro (₹349/month):** 10 curated daily matches/day, text messaging, **voice calls** (Level 2+), **video calls** (unlocked at unblur Level 3), **match reasons**, and **Moving to a new city** to get daily picks in your destination city before you move.
 - **Match Reasons Gating:** Plus and Pro: match reasons are available; Free sees them blurred; the server (`/api/matches`) omits the real reasons data for Free (`reasons: null`, `reasons_locked: true`).
 - **Caller-Pays Rule for Calls:** The caller's plan decides whether a voice or video call can start (`/api/calls/start` checks plan first, then unblur level). The receiver can accept an incoming call on **any** plan (`/api/calls/accept`).
 - **Cashfree Sandbox Payment Flow (`/upgrade`, `/upgrade/result`, `/api/payments/*`):**

@@ -34,13 +34,14 @@ export const PLANS: PlanConfig[] = [
   {
     id: "pro",
     name: "Pro",
-    description: "Up to 10 daily matches, text chat, voice calls, and video calls.",
+    description: "Up to 10 daily matches, text chat, voice and video calls, and picks in your destination city before you move.",
     monthlyPriceInr: 349,
     features: [
       "Up to 10 curated daily matches",
       "Text messaging (4+ words)",
       "Voice calls (unlocked at unblur Level 2+)",
       "Video calls (unlocked at unblur Level 3)",
+      "Moving to a new city: Get daily picks there before you move",
       "Match reasons: see why you matched",
     ],
   },

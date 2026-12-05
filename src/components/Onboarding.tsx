@@ -32,6 +32,7 @@ interface OnboardingProps {
   userId: string;
   userEmail?: string;
   existingProfile: Profile | null;
+  verifiedCity: string;
   houseRulesAcceptedAt?: string | null;
   onComplete: (savedProfile: Profile) => void;
   onSignOut?: () => void;
@@ -41,6 +42,7 @@ export default function Onboarding({
   userId,
   userEmail = "",
   existingProfile,
+  verifiedCity,
   houseRulesAcceptedAt,
   onComplete,
   onSignOut,
@@ -71,7 +73,7 @@ export default function Onboarding({
     existingProfile?.avatar_url ?? AVATAR_OPTIONS[0]
   );
 
-  const [city, setCity] = useState(existingProfile?.city ?? "Bengaluru");
+  const city = verifiedCity;
   const [batch, setBatch] = useState(existingProfile?.batch ?? 2022);
   const [roleTitle, setRoleTitle] = useState(
     existingProfile?.role_title ?? ""
@@ -123,6 +125,11 @@ export default function Onboarding({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (!city.trim()) {
+      setError("Enter your city before continuing.");
+      return;
+    }
 
     if (!fullName.trim()) {
       setError("Enter your name before continuing.");
@@ -255,9 +262,6 @@ export default function Onboarding({
       >
         <div className="border-b border-dusk/15 pb-4">
           <h1 className="text-2xl font-bold text-dusk">Create your profile</h1>
-          <p className="mt-1.5 inline-block rounded border border-marigold bg-marigold/20 px-2.5 py-1 text-xs font-medium text-ink">
-            Simulated eLitmus verification
-          </p>
         </div>
 
         {/* Two columns on desktop, stacked on mobile */}
@@ -482,7 +486,7 @@ export default function Onboarding({
               Work and privacy
             </h2>
             <p className="mt-0.5 text-xs text-ink/75">
-              City, batch, role, company domain, and college are self-declared
+              Batch, role, company domain, and college are self-declared
               on Maithri (simulated eLitmus verification).
             </p>
           </div>
@@ -495,19 +499,12 @@ export default function Onboarding({
               >
                 City
               </label>
-              <select
+              <input
                 id="onb-city"
+                readOnly
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
                 className="mt-1.5 min-h-[44px] w-full rounded border border-dusk/30 bg-fog px-3 py-2 text-sm text-ink"
-              >
-                <option value="Bengaluru">Bengaluru</option>
-                <option value="Hyderabad">Hyderabad</option>
-                <option value="Pune">Pune</option>
-                <option value="NCR">NCR</option>
-                <option value="Chennai">Chennai</option>
-                <option value="Mumbai">Mumbai</option>
-              </select>
+              />
             </div>
 
             <div>

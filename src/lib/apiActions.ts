@@ -16,7 +16,7 @@ export async function apiAction(action: EntryAction, options: RequestInit = {}, 
   if (!control || control.method !== (options.method ?? "GET") || typeof control.href !== "string") {
     throw new Error("This action is unavailable.");
   }
-  const href = token === undefined ? control.href : control.href.replace("{token}", encodeURIComponent(token));
+  const href = token === undefined ? control.href : control.href.replace(/\{[^}]+\}/, encodeURIComponent(token));
   if (action === "presence") presenceHref = href;
   return fetch(href + query, { ...options, mode: "same-origin" });
 }

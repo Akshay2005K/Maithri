@@ -392,13 +392,19 @@ export default function CallPanel({
       } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error("Sign in again.");
 
-      const res = await apiAction(action, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ callId: activeCall.id }),
+      const authorization = { Authorization: `Bearer ${session.access_token}` };
+      const resource = await apiAction("call", { headers: authorization }, "", activeCall.id);
+      const representation = await resource.json().catch(() => ({}));
+      const control = representation.actions?.[action];
+      if (!resource.ok || control?.method !== "PATCH") {
+        onIncomingResponse?.();
+        throw new Error(representation.error || "This call action is no longer available.");
+      }
+      const res = await fetch(control.href, {
+        method: control.method,
+        mode: "same-origin",
+        headers: { ...authorization, "Content-Type": control.contentType },
+        body: JSON.stringify(control.body),
       });
 
       const body = await res.json().catch(() => ({}));

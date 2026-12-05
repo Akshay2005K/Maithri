@@ -7,7 +7,8 @@ import {
 } from "./supabase";
 import { getDisplayedAge } from "./profileOptions";
 import { getUnblurStatus } from "./unblur";
-import { getEntitlements } from "./entitlements";
+import { approximateDistanceLabel, cityKey, type DeviceLocation } from "./location";
+import { getEffectivePlan, getEntitlements } from "./entitlements";
 import { isOwnedMediaPath, PROFILE_MEDIA_BUCKET } from "./profileMediaServer";
 
 const matchDateFormatter = new Intl.DateTimeFormat("sv-SE", {
@@ -56,13 +57,20 @@ const GOAL_ORDER: Record<RelationshipGoal, number> = Object.fromEntries(
 ) as Record<RelationshipGoal, number>;
 
 const NEARBY_CITIES: Record<string, string[]> = {
-  Bengaluru: ["Bengaluru", "Hyderabad", "Chennai"],
-  Hyderabad: ["Hyderabad", "Bengaluru", "Chennai"],
-  Chennai: ["Chennai", "Bengaluru", "Hyderabad"],
-  Pune: ["Pune", "Mumbai", "Bengaluru"],
-  Mumbai: ["Mumbai", "Pune", "Bengaluru"],
-  NCR: ["NCR", "Bengaluru", "Pune"],
+  bengaluru: ["Bengaluru", "Hyderabad", "Chennai"],
+  hyderabad: ["Hyderabad", "Bengaluru", "Chennai"],
+  chennai: ["Chennai", "Bengaluru", "Hyderabad"],
+  pune: ["Pune", "Mumbai", "Bengaluru"],
+  mumbai: ["Mumbai", "Pune", "Bengaluru"],
+  ncr: ["NCR", "Bengaluru", "Pune"],
 };
+
+function activeDestination(profile: Profile, today: string) {
+  if (getEffectivePlan(profile.plan, profile.plan_expires_at) !== "pro" ||
+      !profile.move_date || profile.move_date <= today ||
+      !profile.destination_city || cityKey(profile.destination_city) === cityKey(profile.city)) return null;
+  return { city: profile.destination_city, date: profile.move_date };
+}
 
 function toSafePartnerProfile(p: Profile): SafePartnerProfile {
   return {
@@ -146,7 +154,7 @@ export function computeCompatibilityBreakdown(
   const sharedInterests = [...profileInterests(a)].filter((item) => theirInterests.has(item));
 
   const cityLabel =
-    a.city === b.city
+    cityKey(a.city) === cityKey(b.city)
       ? `Same city (${b.city})`
       : `Nearby city (${b.city})`;
 
@@ -265,7 +273,11 @@ export async function getOrCreateTodaysMatchesForUser(
   // Filter eligible candidates & count Privacy Shield removals
   let hiddenByShieldCount = 0;
   const eligible: { candidate: Profile; score: number }[] = [];
-  const allowedCities = NEARBY_CITIES[me.city] ?? [me.city];
+  const destination = activeDestination(me, today);
+  const homeCity = cityKey(me.city);
+  const allowedCities = new Set(destination
+    ? [cityKey(destination.city)]
+    : (NEARBY_CITIES[homeCity] ?? [me.city]).map(cityKey));
 
   for (const candidate of (allProfiles ?? []) as Profile[]) {
     if (candidate.id === me.id) continue;
@@ -310,7 +322,7 @@ export async function getOrCreateTodaysMatchesForUser(
     ) {
       continue;
     }
-    if (!allowedCities.includes(candidate.city)) continue;
+    if (!allowedCities.has(cityKey(candidate.city))) continue;
 
     // Privacy Shield: hide same company domain(s) or same college(s) (comma-separated)
     const sameCompany = listsOverlap(
@@ -397,6 +409,21 @@ export async function getOrCreateTodaysMatchesForUser(
       Boolean(match.closed_at ?? match.unmatched_at))
   );
 
+  const locations = new Map<string, DeviceLocation>();
+  if (me.share_approximate_distance && allDisplayedMatchIds.length) {
+    const eligibleIds = new Set([me.id]);
+    for (const match of [...todaysRows, ...earlierRows]) {
+      const partnerId = match.user_a === me.id ? match.user_b : match.user_a;
+      if (profileMap.get(partnerId)?.share_approximate_distance) eligibleIds.add(partnerId);
+    }
+    const { data, error } = await adminClient.from("approximate_locations")
+      .select("user_id, latitude, longitude")
+      .in("user_id", [...eligibleIds])
+      .gte("captured_at", new Date(Date.now() - 86400000).toISOString());
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) locations.set(row.user_id, row);
+  }
+
   const toMatchWithProfile = async (
     rows: typeof todaysRows
   ): Promise<MatchWithProfile[]> => {
@@ -416,6 +443,15 @@ export async function getOrCreateTodaysMatchesForUser(
             : null;
 
         const safePartner = toSafePartnerProfile(partner);
+        const moving = activeDestination(partner, today);
+        if (moving) {
+          const month = new Intl.DateTimeFormat("en-IN", { month: "long", timeZone: "UTC" })
+            .format(new Date(moving.date));
+          safePartner.moving_label = `Moving to ${moving.city} in ${month}`;
+        }
+        const mine = locations.get(me.id);
+        const theirs = locations.get(partnerId);
+        if (mine && theirs) safePartner.distance_label = approximateDistanceLabel(mine, theirs);
         const matchMsgs = messagesByMatch.get(m.id) ?? [];
         const hasMessages = matchMsgs.length > 0;
         const closedAt = (m.closed_at ?? m.unmatched_at ?? null) as string | null;

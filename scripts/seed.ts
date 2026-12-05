@@ -977,6 +977,7 @@ async function runSeed() {
       q5: user.q5,
       dpdp_consent_at: now,
       house_rules_accepted_at: now,
+      share_approximate_distance: true,
       ...(!poolOnly ? { plan: user.plan ?? "free", plan_expires_at: null } : {}),
     });
 
