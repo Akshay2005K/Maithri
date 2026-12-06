@@ -764,6 +764,19 @@ const SEED_USERS: SeedUser[] = [
   },
 ];
 
+// Synthetic names for the expanded demo pool. Keep new entries at the end
+// of each list so previously seeded email addresses keep their original profile.
+const EXPANSION_SURNAMES = [
+  "Kulkarni", "Rao", "Iyer", "Menon", "Bhat",
+  "Shah", "Sharma", "Reddy", "Hegde", "Nair",
+];
+
+function expandedDemoNames(firstNames: string[]) {
+  return firstNames.flatMap((firstName) =>
+    EXPANSION_SURNAMES.map((surname) => `${firstName} ${surname}`)
+  );
+}
+
 const MALE_NAMES = [
   "Aditya Menon", "Rishabh Gupta", "Pranav Kulkarni", "Karan Malhotra", "Nikhil Reddy",
   "Harshvardhan Joshi", "Varun Iyer", "Siddhant Kapoor", "Gaurav Nair", "Abhishek Verma",
@@ -775,6 +788,12 @@ const MALE_NAMES = [
   "Naman Oberoi", "Surya Prakash", "Yuvraj Chauhan", "Dhruv Sengupta", "Ishaan Kulkarni",
   "Vikas Deshpande", "Tejas Murthy", "Arnav Bose", "Harish Natarajan", "Sanket Joshi",
   "Rohan Banerjee", "Neel Madhavan", "Jai Srinivasan", "Omkar Prabhu", "Rahul Lakshman",
+  "Akhil Rao", "Darshan Gowda", "Keshav Naidu", "Sahil Mehta", "Abhinav Sethi",
+  "Srikar Reddy", "Niranjan Bhat", "Arjun Namboodiri", "Samar Dutta", "Manav Shah",
+  ...expandedDemoNames([
+    "Abhay", "Bhuvan", "Dhanush", "Girish", "Hemant",
+    "Jatin", "Lalit", "Mukul", "Sudeep", "Uday",
+  ]),
 ];
 
 const FEMALE_NAMES = [
@@ -788,6 +807,12 @@ const FEMALE_NAMES = [
   "Kalyani Rao", "Lekha Subramanian", "Madhuri Kamath", "Namrata Jain", "Prachi Gokhale",
   "Rachna Sengupta", "Sanjana Bose", "Trisha Natarajan", "Urvashi Patel", "Vidya Venkat",
   "Aparna Pillai", "Keerthi Prabhu", "Janaki Ramesh", "Rupa Venkatesh", "Shreya Acharya",
+  "Meghana Gowda", "Sahana Bhat", "Anika Naidu", "Avni Mehta", "Reva Sethi",
+  "Nitya Reddy", "Sindhu Prakash", "Ritu Namboodiri", "Mallika Dutta", "Pari Shah",
+  ...expandedDemoNames([
+    "Ahalya", "Bina", "Damini", "Eshani", "Gayatri",
+    "Hema", "Leena", "Nivedita", "Sharada", "Uma",
+  ]),
 ];
 
 const CITIES = ["Bengaluru", "Bengaluru", "Bengaluru", "Hyderabad", "Pune", "Chennai", "Mumbai", "NCR"];
@@ -915,7 +940,8 @@ async function runSeed() {
   const supabaseAdmin = createAdminClient();
   const now = new Date().toISOString();
   const idByEmail: Record<string, string> = {};
-  const poolOnly = process.argv.includes("--pool-only");
+  const missingPoolOnly = process.argv.includes("--pool-missing-only");
+  const poolOnly = missingPoolOnly || process.argv.includes("--pool-only");
   const seedUsers = poolOnly ? buildExtraUsers() : [...SEED_USERS, ...buildExtraUsers()];
   const existingByEmail = new Map<string, string>();
 
@@ -979,13 +1005,15 @@ async function runSeed() {
       house_rules_accepted_at: now,
       share_approximate_distance: true,
       ...(!poolOnly ? { plan: user.plan ?? "free", plan_expires_at: null } : {}),
-    });
+    }, { onConflict: "id", ignoreDuplicates: missingPoolOnly });
 
     if (profileErr) throw profileErr;
   }
 
   if (poolOnly) {
-    console.log(`Seeded ${MALE_NAMES.length} male and ${FEMALE_NAMES.length} female demo profiles.`);
+    console.log(missingPoolOnly
+      ? `Ensured ${MALE_NAMES.length} male and ${FEMALE_NAMES.length} female demo profiles exist without overwriting profiles.`
+      : `Seeded ${MALE_NAMES.length} male and ${FEMALE_NAMES.length} female demo profiles.`);
     return;
   }
 
