@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { PLANS } from "@/lib/plans";
 import { PLAN_ENTITLEMENTS } from "@/lib/entitlements";
 import { supabase } from "@/lib/supabase";
@@ -208,13 +209,13 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
           ))}
         </dl>
 
-        <video
-          src="/maithri-demo.webm#t=0.1"
-          aria-label="Preview of the Maithri demo"
-          preload="metadata"
-          muted
-          playsInline
-          className="aspect-video w-full rounded-[1.75rem] border border-dusk/15 bg-surface object-cover"
+        <Image
+          src="/maithri-hero.jpg"
+          alt="Illustration of two people messaging in front of a heart"
+          width={980}
+          height={980}
+          sizes="(min-width: 1180px) 640px, (min-width: 768px) 55vw, 100vw"
+          className="h-auto w-full rounded-[1.75rem] border border-dusk/15 bg-surface"
         />
 
         <div className="maithri-glass-card space-y-4 border border-dusk/15 bg-fog/80 p-5">
