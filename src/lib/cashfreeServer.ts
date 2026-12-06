@@ -174,7 +174,8 @@ export async function verifyAndApplyCashfreeOrder(
     .eq("cashfree_order_id", orderId)
     .maybeSingle();
 
-  if (payErr || !paymentRow) {
+  if (payErr) return { ok: false, httpStatus: 500, error: "Could not read the payment order." };
+  if (!paymentRow) {
     return { ok: false, httpStatus: 404, error: "Order not found." };
   }
 

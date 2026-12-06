@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { readRequestAuth } from "@/lib/requestAuth";
 import { updateMatch } from "@/lib/matchActionServer";
@@ -12,6 +13,15 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const auth = await credentials.verify();
   if (!auth.ok) return auth.response;
   const { user, supabaseAdmin } = auth;
+  const member = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { global: { headers: { Authorization: `Bearer ${auth.token}` } },
+      auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const { data: allowed, error: accessError } = await member.rpc("can_read_match", { p_match_id: id });
+  if (accessError) return NextResponse.json({ error: "Could not check match access." }, { status: 500 });
+  if (!allowed) return NextResponse.json({ error: "Match not found." }, { status: 404 });
   const { data: match, error } = await supabaseAdmin.from("matches")
     .select("id, user_a, user_b, action_state, closed_at, unmatched_at")
     .eq("id", id).or(`user_a.eq.${user.id},user_b.eq.${user.id}`).maybeSingle();

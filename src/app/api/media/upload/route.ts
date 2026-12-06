@@ -1,6 +1,7 @@
 import { readRequestAuth } from "@/lib/requestAuth";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { prepareProfilePhoto, voiceMediaFormat } from "@/lib/mediaValidation";
 
 import { flushProfileMediaCleanup, PROFILE_MEDIA_BUCKET as BUCKET } from "@/lib/profileMediaServer";
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -21,55 +22,29 @@ export async function POST(request: Request) {
 
     if (kind === "photo") {
       const fullFile = formData.get("full");
-      const blur2File = formData.get("blur2");
-      const blur1File = formData.get("blur1");
-
-      if (
-        !(fullFile instanceof File) ||
-        !(blur2File instanceof File) ||
-        !(blur1File instanceof File)
-      ) {
-        return NextResponse.json(
-          { error: "Missing photo files (full, blur2, blur1)." },
-          { status: 400 }
-        );
+      if (!(fullFile instanceof File) || !fullFile.size || fullFile.size > MAX_FILE_BYTES) {
+        return NextResponse.json({ error: "Upload a WebP image up to 2 MB." }, { status: 400 });
       }
 
-      if (
-        fullFile.size > MAX_FILE_BYTES ||
-        blur2File.size > MAX_FILE_BYTES ||
-        blur1File.size > MAX_FILE_BYTES
-      ) {
-        return NextResponse.json(
-          { error: "Image must be 2 MB or smaller." },
-          { status: 400 }
-        );
+      let variants;
+      try {
+        variants = await prepareProfilePhoto(Buffer.from(await fullFile.arrayBuffer()));
+      } catch {
+        return NextResponse.json({ error: "Upload a valid still WebP image." }, { status: 415 });
       }
 
-      const prefix = `${user.id}/photo-${randomUUID()}`;
+      const prefix = `${user.id}/photo-v2-${randomUUID()}`;
       const paths = {
         full: `${prefix}-full.webp`,
         blur2: `${prefix}-blur2.webp`,
         blur1: `${prefix}-blur1.webp`,
       };
 
-      const uploads = await Promise.all([
-        supabaseAdmin.storage
-          .from(BUCKET)
-          .upload(paths.full, Buffer.from(await fullFile.arrayBuffer()), {
-            contentType: fullFile.type || "image/webp",
-          }),
-        supabaseAdmin.storage
-          .from(BUCKET)
-          .upload(paths.blur2, Buffer.from(await blur2File.arrayBuffer()), {
-            contentType: blur2File.type || "image/webp",
-          }),
-        supabaseAdmin.storage
-          .from(BUCKET)
-          .upload(paths.blur1, Buffer.from(await blur1File.arrayBuffer()), {
-            contentType: blur1File.type || "image/webp",
-          }),
-      ]);
+      const uploads = await Promise.all((["full", "blur2", "blur1"] as const).map((variant) =>
+        supabaseAdmin.storage.from(BUCKET).upload(paths[variant], variants[variant], {
+          contentType: "image/webp",
+        })
+      ));
 
       const firstErr = uploads.find((u) => u.error)?.error;
       if (firstErr) {
@@ -85,6 +60,7 @@ export async function POST(request: Request) {
         .single();
 
       if (dbErr) {
+        await supabaseAdmin.storage.from(BUCKET).remove(Object.values(paths));
         return NextResponse.json({ error: dbErr.message }, { status: 500 });
       }
 
@@ -107,12 +83,16 @@ export async function POST(request: Request) {
         );
       }
 
-      const voicePath = `${user.id}/voice-${randomUUID()}.webm`;
+      const audio = Buffer.from(await audioFile.arrayBuffer());
+      const format = voiceMediaFormat(audio);
+      if (!format) {
+        return NextResponse.json({ error: "Upload a supported WebM, Ogg Opus, or MP4 recording." }, { status: 415 });
+      }
+
+      const voicePath = `${user.id}/voice-${randomUUID()}.${format.extension}`;
       const { error: uploadErr } = await supabaseAdmin.storage
         .from(BUCKET)
-        .upload(voicePath, Buffer.from(await audioFile.arrayBuffer()), {
-          contentType: audioFile.type || "audio/webm",
-        });
+        .upload(voicePath, audio, { contentType: format.contentType });
 
       if (uploadErr) {
         return NextResponse.json({ error: uploadErr.message }, { status: 500 });
@@ -126,6 +106,7 @@ export async function POST(request: Request) {
         .single();
 
       if (dbErr) {
+        await supabaseAdmin.storage.from(BUCKET).remove([voicePath]);
         return NextResponse.json({ error: dbErr.message }, { status: 500 });
       }
 
