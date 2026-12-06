@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { PLANS } from "@/lib/plans";
+import { PLAN_ENTITLEMENTS } from "@/lib/entitlements";
 import { supabase } from "@/lib/supabase";
 import WavePair from "@/components/WavePair";
 import PasswordInput from "@/components/PasswordInput";
@@ -172,15 +174,16 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
   return (
     <section className={founderSignIn
       ? "maithri-enter w-full max-w-md"
-      : "maithri-enter grid grid-cols-1 gap-10 py-4 md:grid-cols-12 md:items-start md:py-8"}>
+      : "maithri-enter grid grid-cols-1 gap-8 py-4 md:grid-cols-12 md:items-start md:gap-x-10 md:gap-y-16 md:py-8 lg:gap-x-12"}>
       {/* Left column: Hero headline, one-sentence explanation, static WavePair */}
       {!founderSignIn && <div className="space-y-6 md:col-span-7">
         <p className="inline-block rounded-full border border-marigold/60 bg-marigold/15 px-3.5 py-1 text-xs font-medium text-ink">
           Where Connections Become Meaningful.
         </p>
 
-        <h1 className="text-3xl font-bold leading-tight tracking-tight text-dusk sm:text-4xl">
-          Curated daily matches, never a swipe deck.
+        <h1 className="max-w-[12em] text-4xl font-bold leading-[1.01] tracking-tight text-dusk sm:text-5xl lg:text-6xl">
+          Curated daily matches,<br />
+          <span className="decoration-marigold/65 underline decoration-[0.15em] underline-offset-[0.06em]">never a swipe deck.</span>
         </h1>
 
         <p className="max-w-xl font-serif text-base leading-relaxed text-ink/90 sm:text-lg">
@@ -189,7 +192,30 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
           feed.
         </p>
 
-        <DemoVideo />
+        <div className="flex flex-wrap items-center gap-5">
+          <DemoVideo />
+          <a href="#how-maithri-works" className="text-sm font-semibold text-dusk underline decoration-teal underline-offset-4">
+            How it works
+          </a>
+        </div>
+
+        <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+          {[["5–10", "curated picks a day"], ["3", "levels of photo reveal"], ["0", "swipes, ever"]].map(([value, label]) => (
+            <div key={label} className="flex flex-col rounded-2xl border border-dusk/15 bg-surface p-3 sm:p-4">
+              <dt className="text-xs text-ink/75">{label}</dt>
+              <dd className="order-first text-xl font-bold text-dusk sm:text-2xl">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <video
+          src="/maithri-demo.webm#t=0.1"
+          aria-label="Preview of the Maithri demo"
+          preload="metadata"
+          muted
+          playsInline
+          className="aspect-video w-full rounded-[1.75rem] border border-dusk/15 bg-surface object-cover"
+        />
 
         <div className="maithri-glass-card space-y-4 border border-dusk/15 bg-fog/80 p-5">
           <WavePair
@@ -213,10 +239,28 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
 
       {/* Right column: Sign in / Sign up / OTP verification + demo credentials */}
       <div className="space-y-5 md:col-span-5">
-        <div className="maithri-glass-card border border-dusk/20 bg-fog/85 p-6 shadow-sm">
+        <div className="maithri-glass-card border border-dusk/20 bg-surface p-6 shadow-sm sm:p-8">
+          {!founderSignIn && !otpStep && (
+            <div role="group" aria-label="Account mode" className="mb-6 grid grid-cols-2 gap-1 rounded-full border border-dusk/15 bg-dusk/5 p-1">
+              {[false, true].map((signUp) => (
+                <button key={String(signUp)} type="button"
+                  aria-label={signUp ? "Switch to sign up" : "Switch to sign in"}
+                  aria-pressed={isSignUp === signUp}
+                  disabled={loading}
+                  onClick={() => {
+                    setIsSignUp(signUp);
+                    setError(null);
+                    setMessage(null);
+                  }}
+                  className={`min-h-10 rounded-full px-3 text-sm font-semibold ${isSignUp === signUp ? "bg-dusk text-fog" : "text-ink/75 hover:bg-dusk/5"}`}>
+                  {signUp ? "Sign up" : "Sign in"}
+                </button>
+              ))}
+            </div>
+          )}
           {otpStep ? (
             <>
-              <h2 className="text-xl font-semibold text-dusk">
+              <h2 className="text-2xl font-bold tracking-tight text-dusk">
                 Enter the verification code we emailed you
               </h2>
               <p className="mt-1 text-xs text-ink/75">
@@ -242,7 +286,7 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
                     onChange={(e) =>
                       setOtp(e.target.value.replace(/\D/g, "").slice(0, 8))
                     }
-                    className="mt-1.5 min-h-[44px] w-full rounded border border-dusk/30 bg-fog px-3 py-2 text-base tracking-widest text-ink placeholder:tracking-normal placeholder:text-ink/50"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-dusk/20 bg-fog px-3 py-2 text-base tracking-widest text-ink placeholder:tracking-normal placeholder:text-ink/50"
                     placeholder="Enter 6–8 digit code"
                   />
                   <p className="mt-1.5 text-xs text-ink/75">
@@ -267,7 +311,7 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
                 <button
                   type="submit"
                   disabled={loading}
-                  className="min-h-[44px] w-full rounded bg-dusk px-4 py-2.5 text-sm font-medium text-fog hover:bg-dusk/90 disabled:opacity-50"
+                  className="min-h-[44px] w-full rounded-full bg-dusk px-4 py-2.5 text-sm font-medium text-fog hover:bg-dusk/90 disabled:opacity-50"
                 >
                   {loading ? "Verifying code..." : "Verify email"}
                 </button>
@@ -303,7 +347,7 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
             </>
           ) : (
             <>
-              <h2 className="text-xl font-semibold text-dusk">
+              <h2 className="text-2xl font-bold tracking-tight text-dusk">
                 {founderSignIn ? "Founder sign-in" : isSignUp ? "Create an account" : "Sign in"}
               </h2>
               <p className="mt-1 text-xs text-ink/75">
@@ -324,7 +368,7 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="mt-1.5 min-h-[44px] w-full rounded border border-dusk/30 bg-fog px-3 py-2 text-sm text-ink placeholder:text-ink/50"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-dusk/20 bg-fog px-3 py-2 text-sm text-ink placeholder:text-ink/50"
                     placeholder="you@example.com"
                   />
                 </div>
@@ -369,7 +413,7 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
                 <button
                   type="submit"
                   disabled={loading}
-                  className="min-h-[44px] w-full rounded bg-dusk px-4 py-2.5 text-sm font-medium text-fog hover:bg-dusk/90 disabled:opacity-50"
+                  className="min-h-[44px] w-full rounded-full bg-dusk px-4 py-2.5 text-sm font-medium text-fog hover:bg-dusk/90 disabled:opacity-50"
                 >
                   {loading
                     ? isSignUp
@@ -405,9 +449,13 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
 
         {/* Collapsible Evaluator demo credentials drawer */}
         {!founderSignIn && !isSignUp && !otpStep && (
-          <details className="rounded-[20px] border border-dusk/15 bg-dusk/5 p-4 text-sm text-ink">
-            <summary className="cursor-pointer font-semibold text-dusk focus-visible:outline-none">
+          <details className="group rounded-[1.5rem] border border-dusk/15 bg-surface px-5 py-4 text-sm text-ink">
+            <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-dusk [&::-webkit-details-marker]:hidden">
               Evaluator demo accounts
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180">
+                <path d="m5 8 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+              </svg>
             </summary>
             <p className="mt-2 text-sm text-ink">
               Choose Aarav or Anya, then sign in. These accounts are shared,
@@ -440,6 +488,45 @@ export default function AuthForm({ founderSignIn = false }: { founderSignIn?: bo
           </details>
         )}
       </div>
+      {!founderSignIn && (
+        <div className="space-y-10 md:col-span-12 md:space-y-14">
+          <section id="how-maithri-works" className="scroll-mt-24">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal">How Maithri works</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-dusk sm:text-4xl">Slower by design. Better for it.</h2>
+            <div className="mt-6 grid gap-4 md:grid-cols-3">
+              {[
+                ["A short, curated list", "Five to ten picks a day, chosen with help from a five-question compatibility quiz."],
+                ["Words before faces", "Photos start blurred and reveal gradually as both members exchange messages of at least four words."],
+                ["Privacy that works for you", "Privacy Shield can hide people from your company or college. Your exact location stays private."],
+              ].map(([title, description]) => (
+                <article key={title} className="rounded-[1.75rem] border border-dusk/15 bg-surface p-6">
+                  <h3 className="text-lg font-bold text-dusk">{title}</h3>
+                  <p className="mt-2 font-serif text-sm leading-relaxed text-ink/80">{description}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section aria-labelledby="landing-plans" className="grid gap-6 rounded-[1.75rem] border border-dusk/15 bg-gradient-to-br from-[#4A0E5C] to-[#381147] p-6 text-[#F6EAFB] sm:p-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#F5B754]">Plans</p>
+              <h2 id="landing-plans" className="mt-2 text-3xl font-bold tracking-tight">Start free. Upgrade when it clicks.</h2>
+              <p className="mt-3 font-serif text-sm leading-relaxed text-[#EBD7F1]">Every plan includes curated picks, chat and Privacy Shield. Paid plans add more picks and calls.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {PLANS.map((plan) => (
+                <article key={plan.id} className={`rounded-2xl border p-4 ${plan.id === "plus" ? "border-[#53C8C5]/65 bg-[#FFFFFF]/15" : "border-[#FFFFFF]/15 bg-[#FFFFFF]/5"}`}>
+                  <h3 className="text-sm font-semibold">{plan.name}</h3>
+                  <p className="mt-1 text-xl font-bold">₹{plan.monthlyPriceInr}{plan.monthlyPriceInr > 0 && "/mo"}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-[#EBD7F1]">
+                    {PLAN_ENTITLEMENTS[plan.id].dailyMatches} daily picks · {plan.id === "free" ? "Text chat" : plan.id === "plus" ? "Voice calls" : "Video calls · Moving to a New City"}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
     </section>
   );
 }

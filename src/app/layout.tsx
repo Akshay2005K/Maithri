@@ -44,8 +44,8 @@ export default function RootLayout({
         <ModerationNotice />
         <div className="flex-1">{children}</div>
 
-        <footer className="border-t border-dusk/15 bg-fog">
-          <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-3 px-4 py-6 text-left text-sm text-ink/80 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <footer className="border-t border-dusk/15 bg-surface/70">
+          <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-3 px-4 py-8 text-left text-sm text-ink/80 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <p className="font-medium text-ink">
                 Maithri — Where Connections Become Meaningful.

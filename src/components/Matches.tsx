@@ -311,7 +311,11 @@ export default function Matches({
   const savedCount = allMatchesCombined.filter((m) => m.myAction === "save").length;
 
   const inbox = allMatchesCombined.filter((match) => match.hasMessages || match.closedAt);
+  const plan = getEffectivePlan(profile.plan, profile.plan_expires_at);
   const dailyCap = getEntitlements(profile.plan, profile.plan_expires_at).dailyMatches;
+  const todayLabel = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long",
+  }).format(new Date());
   const availablePicks = todaysMatches
     .filter((match) => !match.myAction && !match.hasMessages && !match.closedAt)
     .slice(0, dailyCap);
@@ -336,22 +340,30 @@ export default function Matches({
   }[filterMode];
 
   return (
-    <section className="space-y-6">
-      {/* Page Header */}
-      <div className="border-b border-dusk/15 pb-5">
-        <h1 className="text-2xl font-bold text-dusk">
-          {heading}
-        </h1>
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          {filterMode === "all" && (
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-teal">{todayLabel}</p>
+          )}
+          <h1 className="text-3xl font-bold tracking-tight text-dusk sm:text-4xl">{heading}</h1>
+          {filterMode === "all" && (
+            <p className="mt-2 text-sm text-ink/80">
+              {visibleMatches.length} {visibleMatches.length === 1 ? "pick" : "picks"} to review.
+              Daily picks refresh at midnight IST.
+            </p>
+          )}
+        </div>
         {filterMode === "all" && (
-          <p className="mt-1 text-sm text-ink/80">
-            {visibleMatches.length} {visibleMatches.length === 1 ? "pick" : "picks"} to review.
-            Daily picks refresh at midnight IST.
-          </p>
+          <span className="inline-flex items-center gap-2 rounded-full border border-dusk/15 bg-surface px-3 py-1.5 text-xs font-semibold text-dusk">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-marigold" />
+            <span className="capitalize">{plan}</span> · {dailyCap} picks a day
+          </span>
         )}
       </div>
 
       {/* Privacy Shield Status */}
-      <div className="rounded-lg border border-teal/40 bg-teal/10 px-4 py-3 text-sm text-ink">
+      <div className="rounded-2xl border border-teal/30 bg-teal/10 px-5 py-4 text-sm text-ink">
         <p>
           <strong>Privacy Shield:</strong> {hiddenCount}{" "}
           {hiddenCount === 1 ? "profile" : "profiles"} hidden by your Privacy
@@ -370,16 +382,10 @@ export default function Matches({
         </p>
       </div>
 
-      {getEffectivePlan(profile.plan, profile.plan_expires_at) !== "free" && (
-        <div className="rounded-lg border border-marigold bg-marigold/20 px-4 py-2.5 text-sm text-ink">
-          <strong>
-            {getEffectivePlan(profile.plan, profile.plan_expires_at) === "pro"
-              ? "Pro"
-              : "Plus"}{" "}
-            plan active:
-          </strong>{" "}
-          daily match cap raised to{" "}
-          {getEntitlements(profile.plan, profile.plan_expires_at).dailyMatches}.
+      {plan !== "free" && (
+        <div className="rounded-2xl border border-marigold/40 bg-marigold/15 px-5 py-2.5 text-sm text-ink">
+          <strong className="capitalize">{plan} plan active</strong>
+          {" · "}Daily match cap raised to {dailyCap}.
         </div>
       )}
 
@@ -387,7 +393,7 @@ export default function Matches({
       <div
         role="group"
         aria-label="Filter matches"
-        className="flex flex-wrap gap-2"
+        className="flex flex-wrap gap-1 rounded-full bg-dusk/5 p-1 sm:w-fit"
       >
         {(
           [
@@ -406,8 +412,8 @@ export default function Matches({
               onClick={() => setFilterMode(tab.key)}
               className={`inline-flex min-h-[40px] items-center rounded-full border px-4 text-xs font-medium transition-colors ${
                 active
-                  ? "border-teal bg-dusk text-fog"
-                  : "border-dusk/25 bg-fog text-ink hover:bg-dusk/5"
+                  ? "border-transparent bg-dusk text-fog"
+                  : "border-transparent text-ink/80 hover:bg-dusk/10"
               }`}
             >
               {tab.label}
@@ -448,7 +454,7 @@ export default function Matches({
           )}
         </div>
       ) : (
-        <div className="divide-y divide-dusk/15 border-y border-dusk/15">
+        <div className="grid gap-4">
           {visibleMatches.map((item) => (
             <MatchRow
               key={item.matchId}
@@ -531,10 +537,10 @@ function MatchRow({
   const hasMoreChips = detailChips.length > 5;
 
   return (
-    <article className="maithri-glass-card maithri-enter my-3 flex flex-col gap-6 border border-dusk/15 bg-fog/80 p-5 shadow-sm md:flex-row md:items-start md:justify-between">
+    <article className="maithri-glass-card maithri-enter grid gap-5 border border-dusk/15 bg-surface/95 p-4 shadow-sm sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(14rem,29%)] md:items-start">
       {/* Left: Avatar + Identity + Bio */}
       <div className="flex min-w-0 flex-1 items-start gap-4">
-        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-dusk/25 bg-dusk/10">
+        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl sm:h-24 sm:w-24 border border-dusk/25 bg-dusk/10">
           <img
             src={partner.avatar_url || "/avatars/avatar-1.svg"}
             alt={`${partner.full_name} placeholder avatar`}
@@ -549,7 +555,7 @@ function MatchRow({
 
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h3 className="text-lg font-semibold text-dusk">
+            <h3 className="text-lg font-bold tracking-tight text-dusk sm:text-xl">
               {partner.full_name}, {getDisplayedAge(partner)}
             </h3>
             <span className="text-sm text-ink/80">
@@ -567,14 +573,14 @@ function MatchRow({
               </span>
             )}
             {getRelationshipGoalLabel(partner.relationship_goal) && (
-              <span className="inline-block rounded border border-teal/50 bg-teal/15 px-2 py-0.5 text-xs font-medium text-ink">
+              <span className="inline-block rounded-full border border-teal/50 bg-teal/15 px-2 py-0.5 text-xs font-medium text-ink">
                 {getRelationshipGoalLabel(partner.relationship_goal)}
               </span>
             )}
           </div>
 
           {partner.bio_prompt && (
-            <p className="pt-1 font-serif text-sm leading-relaxed text-ink/90">
+            <p className="mt-2 rounded-xl bg-dusk/5 px-3 py-2 font-serif text-sm italic leading-relaxed text-ink/90">
               &ldquo;{partner.bio_prompt}&rdquo;
             </p>
           )}
@@ -626,7 +632,7 @@ function MatchRow({
                 type="button"
                 aria-expanded={showPrompts}
                 onClick={() => setShowPrompts((prev) => !prev)}
-                className="inline-flex min-h-[44px] items-center rounded border border-dusk/25 bg-fog px-3 text-xs font-medium text-dusk hover:bg-dusk/5"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-dusk/20 bg-fog px-3 text-xs font-medium text-dusk hover:bg-dusk/5"
               >
                 {showPrompts
                   ? "Hide prompts"
@@ -676,7 +682,7 @@ function MatchRow({
       </div>
 
       {/* Right: WavePair + breakdown + Open chat / Pass / Remove action */}
-      <div className="flex w-full flex-col gap-3 md:w-72 md:shrink-0 md:items-stretch">
+      <div className="flex min-w-0 flex-col gap-3 border-t border-dusk/10 pt-4 md:border-t-0 md:pt-0">
         <WavePair
           score={compatibilityScore}
           breakdown={item.reasons ?? breakdown}
@@ -698,14 +704,14 @@ function MatchRow({
               <button
                 type="button"
                 onClick={onOpenChat}
-                className="inline-flex min-h-[44px] items-center justify-center rounded bg-dusk px-4 py-2 text-sm font-medium text-fog hover:bg-dusk/90"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-dusk px-4 py-2 text-sm font-medium text-fog hover:bg-dusk/90"
               >
                 Open chat (read-only)
               </button>
               <button
                 type="button"
                 onClick={() => onAction("dismiss_unmatched")}
-                className="inline-flex min-h-[44px] items-center justify-center rounded border border-dusk/30 bg-fog px-4 py-2 text-xs font-medium text-dusk hover:bg-dusk/10"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-dusk/30 bg-fog px-4 py-2 text-xs font-medium text-dusk hover:bg-dusk/10"
               >
                 Remove from my list
               </button>
@@ -723,7 +729,7 @@ function MatchRow({
                 onClick={() =>
                   onAction(item.myAction === "like" ? "clear" : "like")
                 }
-                className={`inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusk focus-visible:ring-offset-2 motion-reduce:transition-none ${
+                className={`inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusk focus-visible:ring-offset-2 motion-reduce:transition-none ${
                   item.myAction === "like"
                     ? "border-teal bg-teal/20 text-dusk"
                     : "border-dusk/25 bg-fog text-ink hover:bg-dusk/5"
@@ -754,7 +760,7 @@ function MatchRow({
                 onClick={() =>
                   onAction(item.myAction === "save" ? "clear" : "save")
                 }
-                className={`inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusk focus-visible:ring-offset-2 motion-reduce:transition-none ${
+                className={`inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusk focus-visible:ring-offset-2 motion-reduce:transition-none ${
                   item.myAction === "save"
                     ? "border-marigold bg-marigold/25 text-ink"
                     : "border-dusk/25 bg-fog text-ink hover:bg-dusk/5"
@@ -779,7 +785,7 @@ function MatchRow({
                 <button
                   type="button"
                   onClick={() => onAction("pass")}
-                  className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded border border-dusk/25 bg-fog px-3 text-sm font-medium text-ink transition-colors hover:bg-marigold/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusk focus-visible:ring-offset-2 motion-reduce:transition-none"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-dusk/25 bg-fog px-3 text-sm font-medium text-ink transition-colors hover:bg-marigold/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusk focus-visible:ring-offset-2 motion-reduce:transition-none"
                 >
                   Pass
                 </button>
@@ -790,7 +796,7 @@ function MatchRow({
             <button
               type="button"
               onClick={onOpenChat}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded bg-dusk px-4 py-2 text-sm font-medium text-fog transition-colors hover:bg-dusk/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusk focus-visible:ring-offset-2 motion-reduce:transition-none"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-dusk px-4 py-2 text-sm font-medium text-fog transition-colors hover:bg-dusk/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusk focus-visible:ring-offset-2 motion-reduce:transition-none"
             >
               Open chat
             </button>
