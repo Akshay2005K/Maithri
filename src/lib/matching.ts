@@ -83,7 +83,7 @@ function toSafePartnerProfile(p: Profile): SafePartnerProfile {
     role_title: p.role_title,
     batch: p.batch,
     bio_prompt: p.bio_prompt,
-    avatar_url: p.avatar_url,
+    avatar_url: /^\/avatars\/avatar-[1-6]\.svg$/.test(p.avatar_url ?? "") ? p.avatar_url : null,
     relationship_goal: p.relationship_goal,
     prompts: p.prompts,
     details: p.details ?? null,
@@ -468,7 +468,8 @@ export async function getOrCreateTodaysMatchesForUser(
                 ? partner.photo_paths.blur2
                 : partner.photo_paths.blur1;
 
-          if (isOwnedMediaPath(levelPath, partnerId)) {
+          if (isOwnedMediaPath(levelPath, partnerId) &&
+              (unblur.level === 3 || levelPath.startsWith(`${partnerId}/photo-v2-`))) {
             const { data: signed } = await adminClient.storage
               .from(PROFILE_MEDIA_BUCKET)
               .createSignedUrl(levelPath, 3600);

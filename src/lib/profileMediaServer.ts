@@ -6,7 +6,7 @@ export function isOwnedMediaPath(path: unknown, ownerId: string): path is string
   if (typeof path !== "string") return false;
   const [folder, filename, ...nested] = path.split("/");
   return folder === ownerId && nested.length === 0 &&
-    /^(photo-[\da-f-]+-(full|blur1|blur2)\.webp|voice-[\da-f-]+\.webm)$/.test(filename ?? "");
+    /^(photo-(?:v2-)?[\da-f-]+-(full|blur1|blur2)\.webp|voice-[\da-f-]+\.(webm|ogg|mp4))$/.test(filename ?? "");
 }
 
 export async function flushProfileMediaCleanup(admin: SupabaseClient, ownerId: string) {

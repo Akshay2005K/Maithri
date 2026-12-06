@@ -249,17 +249,10 @@ export default function ProfileSettings({
       });
       URL.revokeObjectURL(imgUrl);
 
-      const [fullBlob, blur2Blob, blur1Blob] = await Promise.all([
-        renderCanvasVariant(img, 800, 0),
-        renderCanvasVariant(img, 160, 10),
-        renderCanvasVariant(img, 64, 18),
-      ]);
-
+      const fullBlob = await renderCanvasVariant(img, 800, 0);
       const fd = new FormData();
       fd.append("kind", "photo");
       fd.append("full", fullBlob, "full.webp");
-      fd.append("blur2", blur2Blob, "blur2.webp");
-      fd.append("blur1", blur1Blob, "blur1.webp");
 
       const res = await apiAction("uploadMedia", {
         method: "POST",

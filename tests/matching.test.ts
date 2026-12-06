@@ -153,3 +153,18 @@ describe("computeCompatibilityBreakdown", () => {
     assert.equal(breakdown.factors[0].score, 100);
   });
 });
+
+it("decodes still WebP uploads and rejects mislabeled text", async () => {
+  const { default: sharp } = await import("sharp");
+  const { prepareProfilePhoto, voiceMediaFormat } = await import("../src/lib/mediaValidation");
+  const source = await sharp({ create: {
+    width: 240, height: 180, channels: 3, background: "#237a79",
+  } }).webp().toBuffer();
+  const variants = await prepareProfilePhoto(source);
+  assert.equal((await sharp(variants.full).metadata()).format, "webp");
+  assert.equal((await sharp(variants.blur1).metadata()).width, 64);
+  assert.equal((await sharp(variants.blur2).metadata()).width, 160);
+  const text = Buffer.from("<html>Not a media file</html>");
+  await assert.rejects(prepareProfilePhoto(text));
+  assert.equal(voiceMediaFormat(text), null);
+});

@@ -49,7 +49,10 @@ export async function POST(request: Request) {
     }
 
     const supabaseAdmin = getSupabaseAdmin();
-    await verifyAndApplyCashfreeOrder(supabaseAdmin, orderId);
+    const result = await verifyAndApplyCashfreeOrder(supabaseAdmin, orderId);
+    if (!result.ok && result.httpStatus !== 404) {
+      return NextResponse.json({ error: result.error }, { status: result.httpStatus });
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
