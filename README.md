@@ -48,7 +48,7 @@ public/
   avatars/
     avatar-1.svg ... avatar-6.svg   # Illustration placeholder avatars
 scripts/
-  seed.ts                           # Seeds 100 pool profiles and the featured evaluator accounts
+  seed.ts                           # Seeds 320 pool profiles and the featured evaluator accounts
 supabase/
   schema.sql                        # 4 PostgreSQL tables + constraints + cascades
   policies.sql                      # Row Level Security (RLS) rules for all 4 tables
@@ -222,7 +222,7 @@ Profile settings support editing personal details and preferences, updating phot
    node --experimental-strip-types --env-file=.env.local scripts/seed.ts
    ```
 
-   To refresh only the 50 male and 50 female pool profiles, leaving the featured evaluator accounts and starter chats alone, append `--pool-only`.
+   To refresh only the 160 male and 160 female pool profiles, leaving the featured evaluator accounts and starter chats alone, append `--pool-only`. Use `--pool-missing-only` to add missing pool profiles without overwriting existing ones.
 
 5. **Run locally or build:**
    ```bash
