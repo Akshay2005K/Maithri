@@ -25,8 +25,9 @@ export default function DemoVideo() {
         type="button"
         aria-haspopup="dialog"
         onClick={openDemo}
-        className="inline-flex min-h-[44px] items-center rounded-lg border border-dusk/30 bg-fog px-4 text-sm font-semibold text-dusk hover:bg-dusk/10"
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-dusk/25 bg-surface px-5 text-sm font-semibold text-dusk hover:bg-dusk/10"
       >
+        <span aria-hidden="true" className="text-xs">▶</span>
         Try the demo
       </button>
       <dialog

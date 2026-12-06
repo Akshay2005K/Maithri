@@ -213,13 +213,15 @@ export default function HomePage() {
     user && !needsOnboarding && !needsQuiz && !needsGoal
   );
 
+  const showLocationGate = Boolean(user && !location);
+
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-dusk/15 bg-fog/80 backdrop-blur-md">
-        <div className="relative mx-auto w-full max-w-[1100px] px-4 sm:px-6">
+        <div className={`relative mx-auto w-full px-4 sm:px-6 ${showLocationGate ? "max-w-[1464px]" : "max-w-[1180px]"}`}>
           <nav
             aria-label="Primary navigation"
-            className="flex min-h-[64px] items-center justify-between gap-4"
+            className={`flex min-h-[64px] items-center justify-between gap-4 ${showLocationGate ? "lg:min-h-[80px]" : ""}`}
           >
             <button
               type="button"
@@ -257,7 +259,7 @@ export default function HomePage() {
                   aria-expanded={menuOpen}
                   aria-controls="user-menu-dropdown"
                   onClick={() => setMenuOpen((prev) => !prev)}
-                  className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border px-3 ${
+                  className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center border px-3 ${showLocationGate ? "rounded-full sm:min-h-14 sm:min-w-14" : "rounded"} ${
                     menuOpen || showProfileView
                       ? "border-dusk bg-dusk text-fog"
                       : "border-dusk/25 bg-fog text-dusk hover:bg-dusk/10"
@@ -351,7 +353,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1100px] px-4 py-8 text-left sm:px-6">
+      <main className={`mx-auto w-full max-w-[1180px] px-4 text-left sm:px-6 ${showLocationGate ? "py-8 lg:pb-16 lg:pt-[70px]" : "py-8"}`}>
         {!user ? (
           <AuthForm />
         ) : !location ? (
